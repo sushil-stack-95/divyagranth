@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Category,
@@ -71,6 +71,12 @@ export function App() {
   const [highlights, setHighlights] = useState<HighlightItem[]>([]);
   const [notes, setNotes] = useState<ReadingNote[]>([]);
   const [noteInput, setNoteInput] = useState('');
+  const [isRecordingNote, setIsRecordingNote] = useState(false);
+  const [voiceNoteLang, setVoiceNoteLang] = useState<'hi-IN' | 'en-IN' | 'mr-IN' | 'gu-IN' | 'ta-IN' | 'te-IN' | 'bn-IN'>(
+    appLang === 'en' ? 'hi-IN' : (`${appLang}-IN` as 'hi-IN' | 'mr-IN' | 'gu-IN' | 'ta-IN' | 'te-IN' | 'bn-IN'),
+  );
+  const speechRecRef = useRef<{ stop: () => void; abort: () => void } | null>(null);
+  const noteBaseTextRef = useRef('');
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   // AI Explain & Translate state
@@ -218,8 +224,101 @@ export function App() {
     }
   }
 
+  function stopVoiceNote() {
+    if (speechRecRef.current) {
+      try {
+        speechRecRef.current.stop();
+      } catch {
+        // ignore stop errors
+      }
+      speechRecRef.current = null;
+    }
+    setIsRecordingNote(false);
+  }
+
+  function toggleVoiceNote() {
+    if (isRecordingNote) {
+      stopVoiceNote();
+      return;
+    }
+
+    type SpeechRecCtor = new () => {
+      lang: string;
+      interimResults: boolean;
+      continuous: boolean;
+      onresult: ((ev: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null;
+      onerror: ((ev: { error?: string }) => void) | null;
+      onend: (() => void) | null;
+      start: () => void;
+      stop: () => void;
+      abort: () => void;
+    };
+    const win = window as unknown as {
+      SpeechRecognition?: SpeechRecCtor;
+      webkitSpeechRecognition?: SpeechRecCtor;
+    };
+    const Recognition = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!Recognition) {
+      setError('Voice note dictation is supported in Chrome, Edge, and Safari.');
+      return;
+    }
+
+    setError(null);
+    noteBaseTextRef.current = noteInput.trim();
+    const rec = new Recognition();
+    rec.lang = voiceNoteLang;
+    rec.interimResults = true;
+    rec.continuous = true;
+
+    rec.onresult = (event) => {
+      let transcript = '';
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript + ' ';
+      }
+      const combined = [noteBaseTextRef.current, transcript.trim()].filter(Boolean).join(' ');
+      setNoteInput(combined);
+    };
+
+    rec.onerror = (ev) => {
+      if (ev.error === 'not-allowed') {
+        setError('Microphone permission denied. Please allow mic access to record a voice note.');
+      } else if (ev.error && ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        setError(`Voice note error: ${ev.error}`);
+      }
+      setIsRecordingNote(false);
+      speechRecRef.current = null;
+    };
+
+    rec.onend = () => {
+      setIsRecordingNote(false);
+      speechRecRef.current = null;
+    };
+
+    speechRecRef.current = rec;
+    try {
+      rec.start();
+      setIsRecordingNote(true);
+    } catch {
+      setIsRecordingNote(false);
+      speechRecRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (speechRecRef.current) {
+        try {
+          speechRecRef.current.abort();
+        } catch {
+          // ignore
+        }
+      }
+    };
+  }, []);
+
   async function handleAddNote(e: React.FormEvent) {
     e.preventDefault();
+    stopVoiceNote();
     if (!activeBook || !noteInput.trim()) return;
     if (!getWebToken()) {
       setError('Please sign in to save reading notes.');
@@ -791,15 +890,48 @@ export function App() {
                   <h4 style={{ marginTop: 16 }}>
                     {t.notesHeading} ({notes.length})
                   </h4>
-                  <form onSubmit={handleAddNote} style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-                    <input
+                  <form onSubmit={handleAddNote} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+                    <textarea
+                      rows={2}
                       placeholder={`${t.notesHeading} (${t.pageLabel} ${currentPage})...`}
                       value={noteInput}
                       onChange={(e) => setNoteInput(e.target.value)}
+                      style={{ resize: 'vertical' }}
                     />
-                    <button className="btn" type="submit">
-                      {t.saveBtn}
-                    </button>
+                    <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+                      <select
+                        value={voiceNoteLang}
+                        onChange={(e) => setVoiceNoteLang(e.target.value as typeof voiceNoteLang)}
+                        disabled={isRecordingNote}
+                        style={{ width: 'auto', fontSize: 12, padding: '6px 8px' }}
+                        title="Voice note language"
+                      >
+                        <option value="hi-IN">हिन्दी (Voice)</option>
+                        <option value="en-IN">English (Voice)</option>
+                        <option value="mr-IN">मराठी (Voice)</option>
+                        <option value="gu-IN">ગુજરાતી (Voice)</option>
+                        <option value="ta-IN">தமிழ் (Voice)</option>
+                        <option value="te-IN">తెలుగు (Voice)</option>
+                        <option value="bn-IN">বাংলা (Voice)</option>
+                      </select>
+                      <button
+                        type="button"
+                        className={`btn ${isRecordingNote ? '' : 'btn-secondary'}`}
+                        onClick={toggleVoiceNote}
+                        style={isRecordingNote ? { background: '#c62828', color: '#fff' } : undefined}
+                        title="Dictate voice note into text"
+                      >
+                        {isRecordingNote ? '⏹ Stop Voice' : '🎙 Voice Note'}
+                      </button>
+                      <button className="btn" type="submit" disabled={!noteInput.trim()} style={{ marginLeft: 'auto' }}>
+                        {t.saveBtn}
+                      </button>
+                    </div>
+                    {isRecordingNote && (
+                      <div style={{ fontSize: 12, color: '#c62828', fontWeight: 600 }}>
+                        ● Listening... speak your note, it will appear as text above.
+                      </div>
+                    )}
                   </form>
                   {notes.map((n) => (
                     <div key={n.id} style={{ fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
