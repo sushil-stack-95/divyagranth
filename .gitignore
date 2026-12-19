@@ -22,7 +22,7 @@ service-account*.json
 
 # Local Storage & Uploads (dev only)
 backend/uploads/
-storage/
+/storage/
 
 # Logs & Temp
 *.log
