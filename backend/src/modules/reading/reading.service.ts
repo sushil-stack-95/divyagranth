@@ -58,10 +58,39 @@ export async function addNote(
 }
 
 export async function listNotes(userId: string, bookId?: string) {
-  return prisma.readingNote.findMany({
+  const notes = await prisma.readingNote.findMany({
     where: { userId, ...(bookId ? { bookId } : {}) },
-    orderBy: [{ pageNumber: 'asc' }, { createdAt: 'desc' }],
+    orderBy: [{ createdAt: 'desc' }, { pageNumber: 'asc' }],
   });
+
+  if (notes.length === 0) return [];
+
+  const adminIds = Array.from(new Set(notes.filter((n) => n.bookType === 'admin').map((n) => n.bookId)));
+  const personalIds = Array.from(new Set(notes.filter((n) => n.bookType === 'personal').map((n) => n.bookId)));
+
+  const [adminDocs, personalBooks] = await Promise.all([
+    adminIds.length > 0
+      ? prisma.devotionalDocument.findMany({
+          where: { id: { in: adminIds } },
+          select: { id: true, title: true },
+        })
+      : [],
+    personalIds.length > 0
+      ? prisma.userBook.findMany({
+          where: { id: { in: personalIds } },
+          select: { id: true, title: true },
+        })
+      : [],
+  ]);
+
+  const titleMap = new Map<string, string>();
+  for (const d of adminDocs) titleMap.set(`admin:${d.id}`, d.title);
+  for (const b of personalBooks) titleMap.set(`personal:${b.id}`, b.title);
+
+  return notes.map((n) => ({
+    ...n,
+    bookTitle: titleMap.get(`${n.bookType}:${n.bookId}`) ?? 'Sacred Book',
+  }));
 }
 
 export async function deleteNote(userId: string, id: string) {

@@ -51,8 +51,12 @@ export interface Bookmark {
 
 export interface ReadingNote {
   id: string;
+  bookType?: 'admin' | 'personal';
+  bookId?: string;
+  bookTitle?: string;
   pageNumber: number;
   content: string;
+  createdAt?: string;
 }
 
 export interface HighlightItem {
@@ -185,8 +189,12 @@ export const webApi = {
 
   getNotes: (bookId: string) => req<ReadingNote[]>(`/reading/notes?bookId=${bookId}`),
 
+  getAllNotes: () => req<ReadingNote[]>('/reading/notes'),
+
   addNote: (payload: { bookType: 'admin' | 'personal'; bookId: string; pageNumber: number; content: string }) =>
     req<ReadingNote>('/reading/notes', { method: 'POST', body: JSON.stringify(payload) }),
+
+  deleteNote: (id: string) => req<void>(`/reading/notes/${id}`, { method: 'DELETE' }),
 
   getHighlights: (bookId: string) => req<HighlightItem[]>(`/reading/highlights?bookId=${bookId}`),
 

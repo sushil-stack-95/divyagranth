@@ -66,6 +66,7 @@ function captureCanvasJpegDataUrl(canvas: HTMLCanvasElement | null): string | un
 
 interface DevotionalPdfReaderProps {
   pdfUrl: string;
+  bookTitle?: string;
   currentPage: number;
   onPageChange: (page: number) => void;
   onTotalPages?: (total: number) => void;
@@ -77,6 +78,7 @@ interface DevotionalPdfReaderProps {
 
 export function DevotionalPdfReader({
   pdfUrl,
+  bookTitle,
   currentPage,
   onPageChange,
   onTotalPages,
@@ -415,6 +417,17 @@ export function DevotionalPdfReader({
           <button className="btn btn-secondary" onClick={() => setShowTextView((v) => !v)}>
             {showTextView ? 'Book View' : 'Text Mode'}
           </button>
+          <a
+            className="btn btn-secondary"
+            href={pdfUrl}
+            download={`${(bookTitle || 'divyagranth').replace(/[\\/:*?"<>|]/g, '_')}.pdf`}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{ textDecoration: 'none' }}
+            title="Download PDF"
+          >
+            ⬇ Download
+          </a>
           <button className="btn" onClick={onBookmarkPage}>
             🔖 Bookmark
           </button>

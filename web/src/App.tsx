@@ -32,6 +32,7 @@ type Page =
   | 'create'
   | 'bhajan'
   | 'tracker'
+  | 'notes'
   | 'premium'
   | 'reader'
   | 'profile';
@@ -70,6 +71,9 @@ export function App() {
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [highlights, setHighlights] = useState<HighlightItem[]>([]);
   const [notes, setNotes] = useState<ReadingNote[]>([]);
+  const [allNotes, setAllNotes] = useState<ReadingNote[]>([]);
+  const [allNotesLoading, setAllNotesLoading] = useState(false);
+  const [notesSearch, setNotesSearch] = useState('');
   const [noteInput, setNoteInput] = useState('');
   const [isRecordingNote, setIsRecordingNote] = useState(false);
   const [voiceNoteLang, setVoiceNoteLang] = useState<'hi-IN' | 'en-IN' | 'mr-IN' | 'gu-IN' | 'ta-IN' | 'te-IN' | 'bn-IN'>(
@@ -333,10 +337,59 @@ export function App() {
         content: noteInput.trim(),
       });
       setNotes((prev) => [note, ...prev]);
+      setAllNotes((prev) => [{ ...note, bookTitle: activeBook.title }, ...prev]);
       setNoteInput('');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to save note');
     }
+  }
+
+  async function loadAllNotes() {
+    if (!getWebToken()) return;
+    setAllNotesLoading(true);
+    try {
+      const list = await webApi.getAllNotes();
+      setAllNotes(list);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to load notes');
+    } finally {
+      setAllNotesLoading(false);
+    }
+  }
+
+  async function handleDeleteNote(id: string) {
+    if (!getWebToken()) return;
+    try {
+      await webApi.deleteNote(id);
+      setNotes((prev) => prev.filter((n) => n.id !== id));
+      setAllNotes((prev) => prev.filter((n) => n.id !== id));
+      showToast('Note deleted');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to delete note');
+    }
+  }
+
+  function downloadNotesAsFile(list: ReadingNote[], prefix: string) {
+    if (list.length === 0) {
+      showToast('No notes to download yet');
+      return;
+    }
+    const body = list
+      .map((n, idx) => {
+        const header = `${idx + 1}. ${n.bookTitle ? `${n.bookTitle} — ` : ''}Page ${n.pageNumber}`;
+        const dateStr = n.createdAt ? ` (${new Date(n.createdAt).toLocaleString()})` : '';
+        return `${header}${dateStr}\n${n.content}`;
+      })
+      .join('\n\n---\n\n');
+    const blob = new Blob([body], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${prefix.replace(/[\\/:*?"<>|]/g, '_')}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   }
 
   function showToast(msg: string) {
@@ -510,6 +563,15 @@ export function App() {
           </button>
           <button className={`nav-pill ${page === 'tracker' ? 'active' : ''}`} onClick={() => setPage('tracker')}>
             Tracker
+          </button>
+          <button
+            className={`nav-pill ${page === 'notes' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('notes');
+              void loadAllNotes();
+            }}
+          >
+            My Notes
           </button>
           <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => setPage('premium')}>
             Premium
@@ -741,6 +803,143 @@ export function App() {
 
         {page === 'tracker' && <LearningTracker onRequireAuth={() => setAuthModalOpen(true)} />}
 
+        {page === 'notes' && (
+          <div className="card">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
+              <div>
+                <h2 style={{ margin: 0 }}>📝 My Notes (All Granths)</h2>
+                <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
+                  All your saved & voice-dictated reading notes in one place.
+                </div>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => void loadAllNotes()}
+                  disabled={allNotesLoading}
+                >
+                  {allNotesLoading ? 'Refreshing...' : '↻ Refresh'}
+                </button>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => downloadNotesAsFile(allNotes, 'divyagranth-all-notes')}
+                  disabled={allNotes.length === 0}
+                >
+                  ⬇ Download All Notes (.txt)
+                </button>
+              </div>
+            </div>
+
+            {!user ? (
+              <div style={{ padding: '16px 0', color: 'var(--muted)' }}>
+                Please{' '}
+                <button type="button" className="btn btn-secondary" onClick={() => setAuthModalOpen(true)}>
+                  Sign In
+                </button>{' '}
+                to view and download your saved notes across all books.
+              </div>
+            ) : (
+              <>
+                <input
+                  placeholder="Search notes by text or book title..."
+                  value={notesSearch}
+                  onChange={(e) => setNotesSearch(e.target.value)}
+                  style={{ marginBottom: 14 }}
+                />
+
+                {allNotesLoading ? (
+                  <div style={{ color: 'var(--muted)', padding: '12px 0' }}>Loading your notes...</div>
+                ) : (
+                  (() => {
+                    const q = notesSearch.trim().toLowerCase();
+                    const filtered = q
+                      ? allNotes.filter(
+                          (n) =>
+                            n.content.toLowerCase().includes(q) ||
+                            (n.bookTitle ?? '').toLowerCase().includes(q),
+                        )
+                      : allNotes;
+                    if (filtered.length === 0) {
+                      return (
+                        <div style={{ color: 'var(--muted)', padding: '16px 0' }}>
+                          {allNotes.length === 0
+                            ? 'No notes saved yet. Open any Granth and add a text or voice note!'
+                            : 'No matching notes found.'}
+                        </div>
+                      );
+                    }
+                    return (
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                        {filtered.map((n) => (
+                          <div
+                            key={n.id}
+                            style={{
+                              padding: 12,
+                              borderRadius: 10,
+                              border: '1px solid var(--border)',
+                              background: 'rgba(255, 249, 239, 0.55)',
+                            }}
+                          >
+                            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
+                              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)' }}>
+                                📖 {n.bookTitle || 'Sacred Book'} • Page {n.pageNumber}
+                              </div>
+                              <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                                {n.createdAt && (
+                                  <span style={{ fontSize: 11, color: 'var(--muted)' }}>
+                                    {new Date(n.createdAt).toLocaleDateString()}
+                                  </span>
+                                )}
+                                {n.bookType === 'admin' && n.bookId && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-secondary"
+                                    style={{ padding: '4px 8px', fontSize: 12 }}
+                                    onClick={async () => {
+                                      try {
+                                        const { viewUrl } = await webApi.getViewUrl(n.bookId!);
+                                        setActiveBook({
+                                          id: n.bookId!,
+                                          title: n.bookTitle || 'Sacred Book',
+                                          bookType: 'admin',
+                                          pdfUrl: viewUrl,
+                                        });
+                                        setCurrentPage(n.pageNumber);
+                                        setPage('reader');
+                                      } catch (err) {
+                                        setError(err instanceof Error ? err.message : 'Unable to open book');
+                                      }
+                                    }}
+                                  >
+                                    Open Page
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  className="btn btn-secondary"
+                                  style={{ padding: '4px 8px', fontSize: 12, color: '#b71c1c' }}
+                                  onClick={() => void handleDeleteNote(n.id)}
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                            <div style={{ fontSize: 14, whiteSpace: 'pre-wrap', lineHeight: 1.6 }}>
+                              {n.content}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()
+                )}
+              </>
+            )}
+          </div>
+        )}
+
         {page === 'premium' && (
           <PremiumPlans
             userEmail={user?.email}
@@ -764,6 +963,7 @@ export function App() {
             <div className="reader-layout">
               <DevotionalPdfReader
                 pdfUrl={activeBook.pdfUrl}
+                bookTitle={activeBook.title}
                 currentPage={currentPage}
                 onPageChange={setCurrentPage}
                 theme={readerTheme}
@@ -887,10 +1087,41 @@ export function App() {
                     </div>
                   ))}
 
-                  <h4 style={{ marginTop: 16 }}>
-                    {t.notesHeading} ({notes.length})
-                  </h4>
-                  <form onSubmit={handleAddNote} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 16, gap: 6, flexWrap: 'wrap' }}>
+                    <h4 style={{ margin: 0 }}>
+                      {t.notesHeading} ({notes.length})
+                    </h4>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {notes.length > 0 && (
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ padding: '3px 8px', fontSize: 11 }}
+                          onClick={() =>
+                            downloadNotesAsFile(
+                              notes.map((n) => ({ ...n, bookTitle: activeBook.title })),
+                              `${activeBook.title}-notes`,
+                            )
+                          }
+                          title="Download notes for this book"
+                        >
+                          ⬇ Download
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '3px 8px', fontSize: 11 }}
+                        onClick={() => {
+                          setPage('notes');
+                          void loadAllNotes();
+                        }}
+                      >
+                        All Notes →
+                      </button>
+                    </div>
+                  </div>
+                  <form onSubmit={handleAddNote} style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 8, marginBottom: 10 }}>
                     <textarea
                       rows={2}
                       placeholder={`${t.notesHeading} (${t.pageLabel} ${currentPage})...`}
@@ -934,8 +1165,30 @@ export function App() {
                     )}
                   </form>
                   {notes.map((n) => (
-                    <div key={n.id} style={{ fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
-                      <strong>P.{n.pageNumber}:</strong> {n.content}
+                    <div
+                      key={n.id}
+                      style={{
+                        fontSize: 13,
+                        padding: '6px 0',
+                        borderBottom: '1px solid var(--border)',
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'flex-start',
+                        gap: 8,
+                      }}
+                    >
+                      <div>
+                        <strong>P.{n.pageNumber}:</strong> {n.content}
+                      </div>
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        style={{ padding: '2px 6px', fontSize: 11, color: '#b71c1c', flexShrink: 0 }}
+                        onClick={() => void handleDeleteNote(n.id)}
+                        title="Delete note"
+                      >
+                        ✕
+                      </button>
                     </div>
                   ))}
                 </div>
