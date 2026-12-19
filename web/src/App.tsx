@@ -83,6 +83,9 @@ export function App() {
 
   // Auth form & modal
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [welcomeOfferOpen, setWelcomeOfferOpen] = useState(() => {
+    return !localStorage.getItem('bhakti_welcome_seen') && !getWebToken();
+  });
   const [isRegister, setIsRegister] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -963,6 +966,57 @@ export function App() {
           </div>
         )}
       </main>
+
+      {welcomeOfferOpen && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            localStorage.setItem('bhakti_welcome_seen', '1');
+            setWelcomeOfferOpen(false);
+          }}
+        >
+          <div
+            className="modal-card"
+            style={{ borderColor: 'var(--saffron)', borderWidth: 2, textAlign: 'center' }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ fontSize: 28, color: 'var(--saffron)' }}>ॐ</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)', marginTop: 4 }}>
+              FIRST-TIME DEVOTEE WELCOME OFFER
+            </div>
+            <h2 style={{ margin: '8px 0', color: 'var(--maroon)' }}>
+              Welcome to DivyaGranth!
+            </h2>
+            <p style={{ fontSize: 14, color: 'var(--muted)', lineHeight: 1.6 }}>
+              Start your daily spiritual reading with <strong>5 Free AI Shloka Explanations</strong>,{' '}
+              <strong>2 Free Quote Studio Images</strong>, and up to <strong>38% OFF</strong> on Premium Plans (starting at ₹99)!
+            </p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+              <button
+                className="btn"
+                onClick={() => {
+                  localStorage.setItem('bhakti_welcome_seen', '1');
+                  setWelcomeOfferOpen(false);
+                  setPage('premium');
+                }}
+              >
+                View Welcome Offers
+              </button>
+              <button
+                className="btn btn-secondary"
+                onClick={() => {
+                  localStorage.setItem('bhakti_welcome_seen', '1');
+                  setWelcomeOfferOpen(false);
+                  setIsRegister(true);
+                  setAuthModalOpen(true);
+                }}
+              >
+                Claim 5 Free AI Credits
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {authModalOpen && (
         <div className="modal-backdrop" onClick={() => setAuthModalOpen(false)}>

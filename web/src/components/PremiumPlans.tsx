@@ -25,6 +25,15 @@ declare global {
   }
 }
 
+const OFFER_META: Record<
+  string,
+  { originalPrice: number; badge: string; savingsText: string }
+> = {
+  MONTHLY: { originalPrice: 149, badge: 'WELCOME OFFER • 34% OFF', savingsText: 'Save ₹50' },
+  QUARTERLY: { originalPrice: 399, badge: 'MOST POPULAR • 38% OFF', savingsText: 'Save ₹150' },
+  YEARLY: { originalPrice: 999, badge: 'BEST VALUE • 30% OFF', savingsText: 'Save ₹300' },
+};
+
 export function PremiumPlans({
   userEmail,
   onRequireAuth,
@@ -96,6 +105,28 @@ export function PremiumPlans({
   return (
     <>
       <h1 style={{ marginTop: 0 }}>Bhakti Premium Plans</h1>
+
+      {!status?.isPremium && (
+        <div
+          className="card"
+          style={{
+            background: 'linear-gradient(135deg, #FFF3DF 0%, #FFE4B8 100%)',
+            borderColor: 'var(--saffron)',
+            borderWidth: 2,
+          }}
+        >
+          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>
+            🎉 FIRST-TIME USER WELCOME OFFER
+          </div>
+          <h3 style={{ margin: '6px 0 4px 0', color: 'var(--maroon)' }}>
+            Special Launch Pricing + 5 Free AI Credits on Sign-Up!
+          </h3>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--dark-brown)' }}>
+            Unlock all 18-chapter Granths, Ad-Free Satsang audio, and 100 monthly AI Shloka Explanations at introductory prices.
+          </p>
+        </div>
+      )}
+
       {error && <div className="error">{error}</div>}
       {successMsg && (
         <div
@@ -125,28 +156,64 @@ export function PremiumPlans({
       )}
 
       <div className="grid">
-        {plans.map((p) => (
-          <div className="card" key={p.id}>
-            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>{p.code}</div>
-            <h2 style={{ margin: '6px 0', color: 'var(--maroon)' }}>
-              {p.name} — ₹{p.priceInr}
-            </h2>
-            <ul style={{ paddingLeft: 18, fontSize: 13, color: 'var(--muted)', lineHeight: 1.7 }}>
-              <li>{p.explanationAllowance} AI Explanations / month</li>
-              <li>{p.imageAllowance} AI Quote Images / month</li>
-              <li>All Premium Granths & Audio</li>
-              <li>Ad-Free & Full Learning Tracker</li>
-            </ul>
-            <button
-              className="btn"
-              style={{ width: '100%', marginTop: 8 }}
-              disabled={loadingCode === p.code}
-              onClick={() => handleUpgrade(p)}
+        {plans.map((p) => {
+          const meta = OFFER_META[p.code];
+          return (
+            <div
+              className="card"
+              key={p.id}
+              style={
+                p.code === 'YEARLY'
+                  ? { borderColor: 'var(--saffron)', borderWidth: 2 }
+                  : undefined
+              }
             >
-              {loadingCode === p.code ? 'Starting Checkout...' : `Subscribe ₹${p.priceInr}`}
-            </button>
-          </div>
-        ))}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>{p.code}</span>
+                {meta && (
+                  <span className="badge" style={{ background: '#FEF3C7', color: '#92400E' }}>
+                    {meta.badge}
+                  </span>
+                )}
+              </div>
+              <h2 style={{ margin: '8px 0 4px 0', color: 'var(--maroon)' }}>
+                {p.name} —{' '}
+                {meta && (
+                  <span
+                    style={{
+                      textDecoration: 'line-through',
+                      color: 'var(--muted)',
+                      fontSize: 16,
+                      marginRight: 6,
+                    }}
+                  >
+                    ₹{meta.originalPrice}
+                  </span>
+                )}
+                ₹{p.priceInr}
+              </h2>
+              {meta && (
+                <div style={{ fontSize: 12, fontWeight: 700, color: '#166534', marginBottom: 6 }}>
+                  {meta.savingsText} with Welcome Offer
+                </div>
+              )}
+              <ul style={{ paddingLeft: 18, fontSize: 13, color: 'var(--muted)', lineHeight: 1.7 }}>
+                <li>{p.explanationAllowance} AI Explanations / month</li>
+                <li>{p.imageAllowance} AI Quote Images / month</li>
+                <li>All Premium Granths & Audio</li>
+                <li>Ad-Free & Full Learning Tracker</li>
+              </ul>
+              <button
+                className="btn"
+                style={{ width: '100%', marginTop: 8 }}
+                disabled={loadingCode === p.code}
+                onClick={() => handleUpgrade(p)}
+              >
+                {loadingCode === p.code ? 'Starting Checkout...' : `Claim Offer ₹${p.priceInr}`}
+              </button>
+            </div>
+          );
+        })}
       </div>
     </>
   );
