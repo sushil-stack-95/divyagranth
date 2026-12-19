@@ -206,6 +206,7 @@ export function DevotionalPdfReader({
 
       setPageText(
         extracted
+          .replace(/\u25CC/g, '')
           .replace(/\s+([\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963])/g, '$1')
           .replace(/[ \t]+/g, ' ')
           .replace(/\n{3,}/g, '\n\n')
@@ -408,18 +409,18 @@ export function DevotionalPdfReader({
       <div className="reader-stage" onMouseUp={captureSelection}>
         {loading && <div className="reader-status">Opening sacred text...</div>}
         {error && <div className="error">{error}</div>}
-        {!loading && !error && (
-          showTextView ? (
-            <div className="reader-text-card">
-              <div className="reader-ornament">ॐ</div>
-              <p className="reader-extracted-text">{pageText || 'No selectable text on this page.'}</p>
-            </div>
-          ) : (
-            <div className="reader-page-frame">
-              <canvas ref={canvasRef} className="reader-canvas" />
-            </div>
-          )
+        {!loading && !error && showTextView && (
+          <div className="reader-text-card">
+            <div className="reader-ornament">ॐ</div>
+            <p className="reader-extracted-text">{pageText || 'No selectable text on this page.'}</p>
+          </div>
         )}
+        <div
+          className="reader-page-frame"
+          style={{ display: !loading && !error && !showTextView ? 'block' : 'none' }}
+        >
+          <canvas ref={canvasRef} className="reader-canvas" />
+        </div>
       </div>
     </div>
   );
