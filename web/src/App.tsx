@@ -1,0 +1,1030 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Bookmark,
+  Category,
+  DocumentItem,
+  getWebToken,
+  HighlightItem,
+  HomeDailyContent,
+  ReadingNote,
+  ReferralSummary,
+  setWebToken,
+  webApi,
+} from './api';
+import { BhajanPlayer } from './components/BhajanPlayer';
+import { DevotionalPdfReader, ReaderTheme } from './components/DevotionalPdfReader';
+import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { LearningTracker } from './components/LearningTracker';
+import { PremiumPlans } from './components/PremiumPlans';
+import { QuoteStudio } from './components/QuoteStudio';
+import {
+  AppLanguage,
+  getStoredLanguage,
+  LANGUAGE_OPTIONS,
+  setStoredLanguage,
+  TRANSLATIONS,
+} from './i18n';
+
+type Page =
+  | 'home'
+  | 'granth'
+  | 'personal'
+  | 'create'
+  | 'bhajan'
+  | 'tracker'
+  | 'premium'
+  | 'reader'
+  | 'profile';
+
+interface ActiveBook {
+  id: string;
+  title: string;
+  bookType: 'admin' | 'personal';
+  pdfUrl: string;
+}
+
+export function App() {
+  const [appLang, setAppLang] = useState<AppLanguage>(getStoredLanguage);
+  const t = TRANSLATIONS[appLang];
+
+  const [page, setPage] = useState<Page>('home');
+  const [user, setUser] = useState<{
+    email: string;
+    fullName: string;
+    credits: { explanationCredits: number; imageCredits: number } | null;
+  } | null>(null);
+
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
+  const [selectedCat, setSelectedCat] = useState<string>('');
+  const [language, setLanguage] = useState<string>('');
+  const [search, setSearch] = useState('');
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [error, setError] = useState<string | null>(null);
+
+  // Reader state
+  const [activeBook, setActiveBook] = useState<ActiveBook | null>(null);
+  const [readerTheme, setReaderTheme] = useState<ReaderTheme>('cream');
+  const darkReader = readerTheme === 'dark';
+  const [currentPage, setCurrentPage] = useState(1);
+  const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
+  const [highlights, setHighlights] = useState<HighlightItem[]>([]);
+  const [notes, setNotes] = useState<ReadingNote[]>([]);
+  const [noteInput, setNoteInput] = useState('');
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  // AI Explain & Translate state
+  const [selectedText, setSelectedText] = useState('');
+  const [aiLang, setAiLang] = useState<'hi' | 'en' | 'hinglish'>(appLang === 'en' ? 'en' : 'hi');
+  const [aiOutput, setAiOutput] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiAudioUrl, setAiAudioUrl] = useState<string | null>(null);
+  const [aiAudioLoading, setAiAudioLoading] = useState(false);
+
+  // Auth form & modal
+  const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [isRegister, setIsRegister] = useState(false);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [fullName, setFullName] = useState('');
+  const [referralCodeInput, setReferralCodeInput] = useState('');
+  const [referralSummary, setReferralSummary] = useState<ReferralSummary | null>(null);
+
+  function changeAppLanguage(nextLang: AppLanguage) {
+    setAppLang(nextLang);
+    setStoredLanguage(nextLang);
+    if (nextLang === 'en') setAiLang('en');
+    else if (nextLang === 'hi') setAiLang('hi');
+  }
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const refParam = params.get('ref');
+    if (refParam && !getWebToken()) {
+      setReferralCodeInput(refParam.toUpperCase());
+      setIsRegister(true);
+      setAuthModalOpen(true);
+    }
+
+    webApi.getCategories().then(setCategories).catch(() => {});
+    webApi.getHomeContent().then(setHomeContent).catch(() => {});
+    if (getWebToken()) {
+      webApi
+        .getProfile()
+        .then((p) => {
+          setUser(p);
+          return webApi.getReferrals().then(setReferralSummary);
+        })
+        .catch(() => setWebToken(null));
+    }
+  }, []);
+
+  useEffect(() => {
+    webApi
+      .getDocuments({
+        categoryId: selectedCat || undefined,
+        language: language || undefined,
+        q: search.trim() || undefined,
+      })
+      .then((res) => setDocuments(res.items))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Failed to load library'));
+  }, [selectedCat, language, search]);
+
+  // Active reading session timer (pauses when tab is hidden or reader is closed)
+  useEffect(() => {
+    if (page !== 'reader' || !activeBook || !getWebToken()) return;
+    let activeSeconds = 0;
+    const sessionStart = Date.now();
+
+    const interval = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        activeSeconds += 5;
+      }
+    }, 5000);
+
+    return () => {
+      clearInterval(interval);
+      if (activeSeconds >= 10) {
+        webApi
+          .recordReadingSession({
+            bookType: activeBook.bookType,
+            bookId: activeBook.id,
+            durationSeconds: activeSeconds,
+            pagesRead: Math.max(1, currentPage),
+            startedAt: new Date(sessionStart).toISOString(),
+            endedAt: new Date().toISOString(),
+          })
+          .catch(() => {});
+      }
+    };
+  }, [page, activeBook?.id]);
+
+  async function openAdminBook(doc: DocumentItem) {
+    setError(null);
+    try {
+      const { viewUrl } = await webApi.getViewUrl(doc.id);
+      setActiveBook({ id: doc.id, title: doc.title, bookType: 'admin', pdfUrl: viewUrl });
+      setCurrentPage(1);
+      setAiOutput(null);
+      setPage('reader');
+      if (getWebToken()) {
+        const [bms, nts, hls] = await Promise.all([
+          webApi.getBookmarks(doc.id),
+          webApi.getNotes(doc.id),
+          webApi.getHighlights(doc.id),
+        ]);
+        setBookmarks(bms);
+        setNotes(nts);
+        setHighlights(hls);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to open document');
+    }
+  }
+
+  function openPersonalPdf(file: File) {
+    const blobUrl = URL.createObjectURL(file);
+    setActiveBook({
+      id: `local-${file.name}`,
+      title: file.name,
+      bookType: 'personal',
+      pdfUrl: blobUrl,
+    });
+    setCurrentPage(1);
+    setAiOutput(null);
+    setPage('reader');
+  }
+
+  async function handleAddBookmark() {
+    if (!activeBook) return;
+    if (!getWebToken()) {
+      setError('Please sign in to save bookmarks to the cloud.');
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      const bm = await webApi.addBookmark({
+        bookType: activeBook.bookType,
+        bookId: activeBook.id,
+        pageNumber: currentPage,
+        label: `Page ${currentPage}`,
+      });
+      setBookmarks((prev) => [...prev.filter((b) => b.pageNumber !== bm.pageNumber), bm]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to bookmark');
+    }
+  }
+
+  async function handleAddNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!activeBook || !noteInput.trim()) return;
+    if (!getWebToken()) {
+      setError('Please sign in to save reading notes.');
+      setAuthModalOpen(true);
+      return;
+    }
+    try {
+      const note = await webApi.addNote({
+        bookType: activeBook.bookType,
+        bookId: activeBook.id,
+        pageNumber: currentPage,
+        content: noteInput.trim(),
+      });
+      setNotes((prev) => [note, ...prev]);
+      setNoteInput('');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save note');
+    }
+  }
+
+  function showToast(msg: string) {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 2500);
+  }
+
+  async function handleSelectTextAction(
+    text: string,
+    action: 'explain' | 'translate' | 'highlight' | 'copy',
+  ) {
+    if (!text.trim()) return;
+    if (action === 'copy') {
+      await navigator.clipboard?.writeText(text);
+      showToast('Copied text to clipboard!');
+      return;
+    }
+    setSelectedText(text);
+    if (action === 'highlight') {
+      if (!activeBook) return;
+      if (!getWebToken()) {
+        setError('Please sign in to save highlights.');
+        setAuthModalOpen(true);
+        return;
+      }
+      try {
+        const hl = await webApi.addHighlight({
+          bookType: activeBook.bookType,
+          bookId: activeBook.id,
+          pageNumber: currentPage,
+          selectedText: text.trim().slice(0, 1500),
+        });
+        setHighlights((prev) => [hl, ...prev]);
+        showToast(`Highlighted on Page ${currentPage}`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to save highlight');
+      }
+      return;
+    }
+    if (action === 'explain' || action === 'translate') {
+      if (!getWebToken()) {
+        setError('Please sign in to use AI Explain Simply.');
+        setAuthModalOpen(true);
+        return;
+      }
+      setError(null);
+      setAiLoading(true);
+      try {
+        const res =
+          action === 'explain'
+            ? await webApi.explainText({
+                text: text.trim(),
+                language: aiLang,
+                contextTitle: activeBook?.title,
+              })
+            : await webApi.translateText({
+                text: text.trim(),
+                targetLanguage: aiLang,
+              });
+        setAiOutput(res.output);
+        const refreshed = await webApi.getProfile();
+        setUser(refreshed);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'AI request failed');
+      } finally {
+        setAiLoading(false);
+      }
+    }
+  }
+
+  async function handleAI(mode: 'explain' | 'translate') {
+    if (!selectedText.trim()) {
+      setError('Paste or enter a shloka / passage to explain or translate.');
+      return;
+    }
+    if (!getWebToken()) {
+      setError('Please sign in to use AI Explain Simply.');
+      setAuthModalOpen(true);
+      return;
+    }
+    setError(null);
+    setAiLoading(true);
+    try {
+      const res =
+        mode === 'explain'
+          ? await webApi.explainText({
+              text: selectedText.trim(),
+              language: aiLang,
+              contextTitle: activeBook?.title,
+            })
+          : await webApi.translateText({
+              text: selectedText.trim(),
+              targetLanguage: aiLang,
+            });
+      setAiOutput(res.output);
+      const refreshed = await webApi.getProfile();
+      setUser(refreshed);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'AI request failed');
+    } finally {
+      setAiLoading(false);
+    }
+  }
+
+  async function handleGoogleCredential(idToken: string) {
+    setError(null);
+    try {
+      const res = await webApi.googleLogin({
+        idToken,
+        ...(referralCodeInput.trim() ? { referralCode: referralCodeInput.trim() } : {}),
+      });
+      setWebToken(res.accessToken);
+      const [profile, refs] = await Promise.all([webApi.getProfile(), webApi.getReferrals()]);
+      setUser(profile);
+      setReferralSummary(refs);
+      setAuthModalOpen(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Google Sign-In failed');
+    }
+  }
+
+  async function handleAuth(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    try {
+      const res = isRegister
+        ? await webApi.register({
+            email,
+            password,
+            fullName,
+            ...(referralCodeInput.trim() ? { referralCode: referralCodeInput.trim() } : {}),
+          })
+        : await webApi.login({ email, password });
+      setWebToken(res.accessToken);
+      const [profile, refs] = await Promise.all([webApi.getProfile(), webApi.getReferrals()]);
+      setUser(profile);
+      setReferralSummary(refs);
+      setAuthModalOpen(false);
+      if (activeBook) {
+        const [bms, nts] = await Promise.all([
+          webApi.getBookmarks(activeBook.id),
+          webApi.getNotes(activeBook.id),
+        ]);
+        setBookmarks(bms);
+        setNotes(nts);
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Authentication failed');
+    }
+  }
+
+  return (
+    <div className={darkReader && page === 'reader' ? 'reader-dark' : ''}>
+      <header className="topbar">
+        <div className="brand">{t.brand}</div>
+        <nav className="nav-links" style={{ alignItems: 'center' }}>
+          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => setPage('home')}>
+            {t.navHome}
+          </button>
+          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => setPage('granth')}>
+            {t.navGranth}
+          </button>
+          <button className={`nav-pill ${page === 'personal' ? 'active' : ''}`} onClick={() => setPage('personal')}>
+            {t.navPersonal}
+          </button>
+          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => setPage('create')}>
+            Quote Studio
+          </button>
+          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => setPage('bhajan')}>
+            Bhajan & Aarti
+          </button>
+          <button className={`nav-pill ${page === 'tracker' ? 'active' : ''}`} onClick={() => setPage('tracker')}>
+            Tracker
+          </button>
+          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => setPage('premium')}>
+            Premium
+          </button>
+          {activeBook && (
+            <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => setPage('reader')}>
+              {t.navReader}
+            </button>
+          )}
+          <button
+            className={`nav-pill ${page === 'profile' ? 'active' : ''}`}
+            onClick={() => (user ? setPage('profile') : setAuthModalOpen(true))}
+          >
+            {user ? user.fullName : t.navSignIn}
+          </button>
+          <select
+            aria-label={t.preferredLangLabel}
+            value={appLang}
+            onChange={(e) => changeAppLanguage(e.target.value as AppLanguage)}
+            style={{
+              width: 'auto',
+              padding: '6px 10px',
+              borderRadius: 999,
+              background: 'rgba(255,249,239,0.15)',
+              color: '#FFF9EF',
+              border: '1px solid rgba(255,249,239,0.35)',
+              fontWeight: 600,
+              fontSize: 13,
+            }}
+          >
+            {LANGUAGE_OPTIONS.map((opt) => (
+              <option key={opt.code} value={opt.code} style={{ color: '#30251F' }}>
+                {opt.nativeLabel} ({opt.label})
+              </option>
+            ))}
+          </select>
+        </nav>
+      </header>
+
+      <main className="container">
+        {error && <div className="error">{error}</div>}
+        {toastMsg && (
+          <div
+            style={{
+              background: '#dcfce7',
+              color: '#166534',
+              padding: '10px 14px',
+              borderRadius: 8,
+              marginBottom: 14,
+              fontSize: 13,
+              fontWeight: 600,
+            }}
+          >
+            {toastMsg}
+          </div>
+        )}
+
+        {page === 'home' && (
+          <>
+            <div className="card">
+              <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>{t.dailyShloka}</div>
+              <h2 style={{ color: 'var(--maroon)', marginBottom: 8 }}>
+                {homeContent?.dailyShloka?.sanskritText ?? 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।'}
+              </h2>
+              <p style={{ color: 'var(--muted)', margin: 0 }}>
+                {appLang === 'en'
+                  ? homeContent?.dailyShloka?.meaningEn ?? t.dailyShlokaMeaning
+                  : homeContent?.dailyShloka?.meaningHi ?? t.dailyShlokaMeaning}
+              </p>
+              {homeContent?.dailyShloka?.source && (
+                <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600, marginTop: 8 }}>
+                  — {homeContent.dailyShloka.source}
+                </div>
+              )}
+            </div>
+
+            {homeContent?.dailyThought && (
+              <div className="card">
+                <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>
+                  {homeContent.dailyThought.title}
+                </div>
+                <p style={{ margin: '8px 0 0 0', lineHeight: 1.6 }}>{homeContent.dailyThought.body}</p>
+              </div>
+            )}
+
+            <div className="grid">
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>{t.libraryCardTitle}</h3>
+                <p style={{ color: 'var(--muted)' }}>{t.libraryCardDesc}</p>
+                <button className="btn" onClick={() => setPage('granth')}>
+                  {t.openLibraryBtn}
+                </button>
+              </div>
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Bhajan & Aarti</h3>
+                <p style={{ color: 'var(--muted)' }}>
+                  Listen to Aarti, Bhajan & Mantra audio with offline download and listening tracker.
+                </p>
+                <button className="btn" onClick={() => setPage('bhajan')}>
+                  Open Bhajan & Aarti
+                </button>
+              </div>
+              <div className="card">
+                <h3 style={{ marginTop: 0 }}>Learning Tracker</h3>
+                <p style={{ color: 'var(--muted)' }}>
+                  Track daily reading goals, streaks, and weekly/monthly sadhana progress.
+                </p>
+                <button className="btn" onClick={() => setPage('tracker')}>
+                  View Tracker
+                </button>
+              </div>
+            </div>
+
+            {homeContent?.festivals && homeContent.festivals.length > 0 && (
+              <div className="card">
+                <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>Upcoming Festivals & Vrat</h3>
+                {homeContent.festivals.map((f) => (
+                  <div key={f.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
+                    <strong>{f.name}</strong>{' '}
+                    <span style={{ fontSize: 12, color: 'var(--gold)' }}>
+                      ({new Date(f.festivalDate).toLocaleDateString()})
+                    </span>
+                    {f.description && (
+                      <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>{f.description}</div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {page === 'granth' && (
+          <>
+            <h1 style={{ marginTop: 0 }}>{t.libraryTitle}</h1>
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+              <input
+                style={{ flex: 1, minWidth: 220 }}
+                placeholder={t.searchPlaceholder}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              <select style={{ width: 170 }} value={language} onChange={(e) => setLanguage(e.target.value)}>
+                <option value="">{t.allLanguages}</option>
+                <option value="Hindi">Hindi (हिन्दी)</option>
+                <option value="Sanskrit">Sanskrit (संस्कृतम्)</option>
+                <option value="English">English</option>
+                <option value="Marathi">Marathi (मराठी)</option>
+                <option value="Gujarati">Gujarati (ગુજરાતી)</option>
+                <option value="Tamil">Tamil (தமிழ்)</option>
+                <option value="Telugu">Telugu (తెలుగు)</option>
+                <option value="Bengali">Bengali (বাংলা)</option>
+              </select>
+            </div>
+
+            <div className="chips">
+              <button className={`chip ${!selectedCat ? 'active' : ''}`} onClick={() => setSelectedCat('')}>
+                {t.allCategories}
+              </button>
+              {categories.map((c) => (
+                <button
+                  key={c.id}
+                  className={`chip ${selectedCat === c.id ? 'active' : ''}`}
+                  onClick={() => setSelectedCat(c.id)}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+
+            {documents.length === 0 ? (
+              <div className="card" style={{ color: 'var(--muted)' }}>
+                {t.noDocsFound}
+              </div>
+            ) : (
+              <div className="grid">
+                {documents.map((doc) => (
+                  <div className="card" key={doc.id}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                      <strong style={{ color: 'var(--maroon)' }}>{doc.title}</strong>
+                      <span className={`badge ${doc.accessType === 'PREMIUM' ? 'premium' : ''}`}>
+                        {doc.accessType}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--gold)', marginTop: 4, fontWeight: 600 }}>
+                      {doc.category.name} • {doc.language}
+                    </div>
+                    {doc.description && (
+                      <p style={{ fontSize: 13, color: 'var(--muted)' }}>{doc.description}</p>
+                    )}
+                    <button className="btn" style={{ marginTop: 8 }} onClick={() => openAdminBook(doc)}>
+                      {t.readPdfBtn}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </>
+        )}
+
+        {page === 'personal' && (
+          <div className="card">
+            <h2 style={{ marginTop: 0 }}>{t.personalTitle}</h2>
+            <p style={{ color: 'var(--muted)' }}>{t.personalSubtitle}</p>
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) openPersonalPdf(file);
+              }}
+            />
+          </div>
+        )}
+
+        {page === 'create' && (
+          <QuoteStudio
+            initialQuote={selectedText || undefined}
+            imageCredits={user?.credits?.imageCredits ?? null}
+            onCreditsUpdated={async () => {
+              const refreshed = await webApi.getProfile();
+              setUser(refreshed);
+            }}
+            onRequireAuth={() => setAuthModalOpen(true)}
+          />
+        )}
+
+        {page === 'bhajan' && <BhajanPlayer onRequireAuth={() => setAuthModalOpen(true)} />}
+
+        {page === 'tracker' && <LearningTracker onRequireAuth={() => setAuthModalOpen(true)} />}
+
+        {page === 'premium' && (
+          <PremiumPlans
+            userEmail={user?.email}
+            onRequireAuth={() => setAuthModalOpen(true)}
+            onUpgraded={async () => {
+              const refreshed = await webApi.getProfile();
+              setUser(refreshed);
+            }}
+          />
+        )}
+
+        {page === 'reader' && activeBook && (
+          <>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14, flexWrap: 'wrap', gap: 10 }}>
+              <h2 style={{ margin: 0 }}>{activeBook.title}</h2>
+              <button className="btn btn-secondary" onClick={() => setPage('granth')}>
+                ← {t.navGranth}
+              </button>
+            </div>
+
+            <div className="reader-layout">
+              <DevotionalPdfReader
+                pdfUrl={activeBook.pdfUrl}
+                currentPage={currentPage}
+                onPageChange={setCurrentPage}
+                theme={readerTheme}
+                onThemeChange={setReaderTheme}
+                onBookmarkPage={handleAddBookmark}
+                onSelectTextAction={handleSelectTextAction}
+              />
+
+              <div>
+                <div className="card">
+                  <h3 style={{ marginTop: 0 }}>{t.aiTitle}</h3>
+                  {user?.credits && (
+                    <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+                      {t.aiCreditsLeft} <strong>{user.credits.explanationCredits}</strong>
+                    </div>
+                  )}
+                  <textarea
+                    rows={4}
+                    placeholder={t.aiPlaceholder}
+                    value={selectedText}
+                    onChange={(e) => setSelectedText(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                    <select value={aiLang} onChange={(e) => setAiLang(e.target.value as 'hi' | 'en' | 'hinglish')}>
+                      <option value="hi">Hindi (हिन्दी)</option>
+                      <option value="en">English</option>
+                      <option value="hinglish">Hinglish</option>
+                    </select>
+                    <button className="btn" disabled={aiLoading} onClick={() => handleAI('explain')}>
+                      {aiLoading ? '...' : t.explainBtn}
+                    </button>
+                    <button className="btn btn-secondary" disabled={aiLoading} onClick={() => handleAI('translate')}>
+                      {t.translateBtn}
+                    </button>
+                  </div>
+                  {aiOutput && (
+                    <div style={{ marginTop: 12 }}>
+                      <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.5 }}>
+                        {aiOutput}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          disabled={aiAudioLoading}
+                          onClick={async () => {
+                            setAiAudioLoading(true);
+                            try {
+                              const res = await fetch('/api/v1/tts/speak', {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'application/json' },
+                                body: JSON.stringify({
+                                  text: aiOutput.slice(0, 3800),
+                                  preset: aiLang === 'en' ? 'english_calm' : 'satsang_male',
+                                }),
+                              });
+                              if (!res.ok) throw new Error('Audio failed');
+                              const blob = await res.blob();
+                              setAiAudioUrl(URL.createObjectURL(blob));
+                            } catch (err) {
+                              setError(err instanceof Error ? err.message : 'Unable to play audio');
+                            } finally {
+                              setAiAudioLoading(false);
+                            }
+                          }}
+                        >
+                          {aiAudioLoading ? 'Preparing Voice...' : '▶ Start Voice'}
+                        </button>
+                        {aiAudioUrl && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            onClick={() => {
+                              URL.revokeObjectURL(aiAudioUrl);
+                              setAiAudioUrl(null);
+                            }}
+                          >
+                            ⏹ Stop Voice
+                          </button>
+                        )}
+                      </div>
+                      {aiAudioUrl && (
+                        <audio controls autoPlay src={aiAudioUrl} style={{ width: '100%', marginTop: 8 }} />
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <div className="card">
+                  <h4 style={{ marginTop: 0 }}>
+                    {t.bookmarksHeading} ({bookmarks.length})
+                  </h4>
+                  {bookmarks.map((b) => (
+                    <div key={b.id} style={{ fontSize: 13, marginBottom: 4 }}>
+                      <button
+                        className="btn btn-secondary"
+                        style={{ padding: '4px 8px', fontSize: 12 }}
+                        onClick={() => setCurrentPage(b.pageNumber)}
+                      >
+                        {t.pageLabel} {b.pageNumber}
+                      </button>
+                    </div>
+                  ))}
+
+                  <h4 style={{ marginTop: 16 }}>
+                    Highlights ({highlights.length})
+                  </h4>
+                  {highlights.map((h) => (
+                    <div
+                      key={h.id}
+                      style={{
+                        fontSize: 12,
+                        padding: '6px 8px',
+                        borderLeft: '3px solid var(--saffron)',
+                        background: 'rgba(229, 138, 36, 0.08)',
+                        marginBottom: 6,
+                      }}
+                    >
+                      <strong>P.{h.pageNumber}:</strong> {h.selectedText.slice(0, 110)}
+                      {h.selectedText.length > 110 ? '...' : ''}
+                    </div>
+                  ))}
+
+                  <h4 style={{ marginTop: 16 }}>
+                    {t.notesHeading} ({notes.length})
+                  </h4>
+                  <form onSubmit={handleAddNote} style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+                    <input
+                      placeholder={`${t.notesHeading} (${t.pageLabel} ${currentPage})...`}
+                      value={noteInput}
+                      onChange={(e) => setNoteInput(e.target.value)}
+                    />
+                    <button className="btn" type="submit">
+                      {t.saveBtn}
+                    </button>
+                  </form>
+                  {notes.map((n) => (
+                    <div key={n.id} style={{ fontSize: 13, padding: '6px 0', borderBottom: '1px solid var(--border)' }}>
+                      <strong>P.{n.pageNumber}:</strong> {n.content}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+
+        {page === 'profile' && (
+          <div className="card" style={{ maxWidth: 440 }}>
+            <div style={{ marginBottom: 16 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
+                {t.preferredLangLabel}
+              </label>
+              <select
+                value={appLang}
+                onChange={(e) => changeAppLanguage(e.target.value as AppLanguage)}
+              >
+                {LANGUAGE_OPTIONS.map((opt) => (
+                  <option key={opt.code} value={opt.code}>
+                    {opt.nativeLabel} ({opt.label})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {user ? (
+              <>
+                <h2 style={{ marginTop: 0 }}>{user.fullName}</h2>
+                <p>{user.email}</p>
+                {user.credits && (
+                  <p>
+                    AI Credits: <strong>{user.credits.explanationCredits}</strong> explanations •{' '}
+                    <strong>{user.credits.imageCredits}</strong> quote images
+                  </p>
+                )}
+
+                {referralSummary && (
+                  <div
+                    style={{
+                      marginTop: 14,
+                      marginBottom: 16,
+                      padding: 14,
+                      borderRadius: 12,
+                      border: '1px solid var(--gold)',
+                      background: 'rgba(229, 138, 36, 0.08)',
+                    }}
+                  >
+                    <div style={{ fontWeight: 700, color: 'var(--maroon)', marginBottom: 4 }}>
+                      Refer & Earn AI Credits (10 + 25)
+                    </div>
+                    <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 10 }}>
+                      Friend gets <strong>+{referralSummary.rewards.refereeBonusCredits}</strong> AI credits on sign-up, and you earn{' '}
+                      <strong>+{referralSummary.rewards.referrerBonusCredits}</strong> AI credits!
+                    </div>
+                    <div style={{ fontSize: 13, marginBottom: 8 }}>
+                      Your Code: <strong>{referralSummary.referralCode}</strong> • Invited:{' '}
+                      <strong>{referralSummary.totalReferrals}</strong> • Earned:{' '}
+                      <strong>+{referralSummary.totalCreditsEarned}</strong> credits
+                    </div>
+                    <button
+                      type="button"
+                      className="btn"
+                      onClick={async () => {
+                        const shareUrl = `${window.location.origin}${referralSummary.sharePath}`;
+                        await navigator.clipboard?.writeText(shareUrl);
+                        showToast('Referral link copied!');
+                      }}
+                    >
+                      Copy Referral Link
+                    </button>
+                  </div>
+                )}
+
+                <button
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setWebToken(null);
+                    setUser(null);
+                    setReferralSummary(null);
+                  }}
+                >
+                  {t.signOutBtn}
+                </button>
+
+                <div style={{ marginTop: 18, paddingTop: 14, borderTop: '1px solid var(--border)' }}>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginBottom: 8 }}>
+                    Privacy: Only selected text is sent to AI when requested. You can permanently delete your account and reading data anytime.
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ borderColor: '#b91c1c', color: '#b91c1c' }}
+                    onClick={async () => {
+                      if (!window.confirm('Permanently delete your account and all personal reading data?')) return;
+                      try {
+                        await webApi.deleteAccount();
+                        setWebToken(null);
+                        setUser(null);
+                        setReferralSummary(null);
+                        showToast('Account deleted permanently.');
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to delete account');
+                      }
+                    }}
+                  >
+                    Delete My Account
+                  </button>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                <h2 style={{ marginTop: 0 }}>{isRegister ? t.registerTitle : t.signInTitle}</h2>
+                {isRegister && (
+                  <>
+                    <input
+                      placeholder={t.fullNamePlaceholder}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                    <input
+                      placeholder="Referral Code (Optional - get +10 AI credits)"
+                      value={referralCodeInput}
+                      onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                    />
+                  </>
+                )}
+                <input
+                  type="email"
+                  placeholder={t.emailPlaceholder}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder={t.passwordPlaceholder}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button className="btn" type="submit">
+                  {isRegister ? t.registerBtn : t.signInBtn}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setIsRegister((r) => !r)}
+                >
+                  {isRegister ? t.switchToLogin : t.switchToRegister}
+                </button>
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
+                <GoogleSignInButton
+                  onCredential={handleGoogleCredential}
+                  onError={(msg) => setError(msg)}
+                />
+              </form>
+            )}
+          </div>
+        )}
+      </main>
+
+      {authModalOpen && (
+        <div className="modal-backdrop" onClick={() => setAuthModalOpen(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <h2 style={{ margin: 0, color: 'var(--maroon)' }}>
+                {isRegister ? t.registerTitle : t.signInTitle}
+              </h2>
+              <button className="btn btn-secondary" onClick={() => setAuthModalOpen(false)}>
+                ✕
+              </button>
+            </div>
+            {error && <div className="error">{error}</div>}
+            <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {isRegister && (
+                <>
+                  <input
+                    placeholder={t.fullNamePlaceholder}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    required
+                  />
+                  <input
+                    placeholder="Referral Code (Optional - get +10 AI credits)"
+                    value={referralCodeInput}
+                    onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                  />
+                </>
+              )}
+              <input
+                type="email"
+                placeholder={t.emailPlaceholder}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                required
+              />
+              <input
+                type="password"
+                placeholder={t.passwordPlaceholder}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button className="btn" type="submit">
+                {isRegister ? t.registerBtn : t.signInBtn}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setIsRegister((r) => !r)}
+              >
+                {isRegister ? t.switchToLogin : t.switchToRegister}
+              </button>
+              <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
+              <GoogleSignInButton
+                onCredential={handleGoogleCredential}
+                onError={(msg) => setError(msg)}
+              />
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

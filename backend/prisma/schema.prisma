@@ -1,0 +1,640 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==================== ENUMS ====================
+
+enum RoleName {
+  USER
+  SUPER_ADMIN
+  CONTENT_ADMIN
+  SUPPORT_ADMIN
+  FINANCE_ADMIN
+}
+
+enum DocumentStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
+enum AccessType {
+  FREE
+  PREMIUM
+}
+
+enum AIRequestType {
+  EXPLAIN
+  SUMMARIZE
+  TRANSLATE
+  GENERATE_BACKGROUND
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PENDING
+  CANCELLED
+  EXPIRED
+  FAILED
+}
+
+enum PaymentProviderType {
+  RAZORPAY
+  GOOGLE_PLAY
+}
+
+// ==================== AUTH & USERS ====================
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String?   @map("password_hash")
+  googleId     String?   @unique @map("google_id")
+  referralCode String?   @unique @map("referral_code")
+  referredById String?   @map("referred_by_id")
+  isActive     Boolean   @default(true) @map("is_active")
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  referredBy             User?                   @relation("UserReferrals", fields: [referredById], references: [id], onDelete: SetNull)
+  referredUsers          User[]                  @relation("UserReferrals")
+  referralsSent          Referral[]              @relation("ReferrerRelation")
+  referralReceived       Referral?               @relation("RefereeRelation")
+  profile                UserProfile?
+  roles                  UserRole[]
+  sessions               UserSession[]
+  documentViews          DocumentView[]
+  uploadedDocuments      DevotionalDocument[]    @relation("UploadedByAdmin")
+  documentUploads        DocumentUpload[]
+  userBooks              UserBook[]
+  bookmarks              Bookmark[]
+  highlights             Highlight[]
+  readingNotes           ReadingNote[]
+  readingSessions        ReadingSession[]
+  learningStreak         LearningStreak?
+  dailyGoals             DailyGoal[]
+  aiRequests             AIRequest[]
+  aiUsage                AIUsage[]
+  aiCreditWallet         AICreditWallet?
+  aiCreditTransactions   AICreditTransaction[]
+  subscriptions          Subscription[]
+  paymentTransactions    PaymentTransaction[]
+  audioFavorites         AudioFavorite[]
+  playlists              Playlist[]
+  notificationPreference NotificationPreference?
+  syncMetadata           SyncMetadata[]
+  adminActivityLogs      AdminActivityLog[]
+
+  @@index([email])
+  @@map("users")
+}
+
+model UserProfile {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id")
+  fullName          String   @map("full_name")
+  preferredLanguage String   @default("hi") @map("preferred_language")
+  avatarUrl         String?  @map("avatar_url")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profiles")
+}
+
+model UserRole {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  role      RoleName
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, role])
+  @@index([role])
+  @@map("user_roles")
+}
+
+model UserSession {
+  id               String    @id @default(uuid())
+  userId           String    @map("user_id")
+  refreshTokenHash String    @map("refresh_token_hash")
+  deviceInfo       String?   @map("device_info")
+  expiresAt        DateTime  @map("expires_at")
+  revokedAt        DateTime? @map("revoked_at")
+  createdAt        DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_sessions")
+}
+
+// ==================== DEVOTIONAL LIBRARY ====================
+
+model DevotionalCategory {
+  id           String   @id @default(uuid())
+  name         String   @unique
+  slug         String   @unique
+  description  String?
+  iconName     String?  @map("icon_name")
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  documents DevotionalDocument[]
+
+  @@index([displayOrder])
+  @@map("devotional_categories")
+}
+
+model DevotionalDocument {
+  id           String         @id @default(uuid())
+  title        String
+  description  String?
+  categoryId   String         @map("category_id")
+  language     String         @default("Hindi")
+  pdfKey       String         @map("pdf_key")
+  thumbnailKey String?        @map("thumbnail_key")
+  fileSize     Int            @default(0) @map("file_size")
+  pageCount    Int?           @map("page_count")
+  accessType   AccessType     @default(FREE) @map("access_type")
+  status       DocumentStatus @default(DRAFT)
+  isFeatured   Boolean        @default(false) @map("is_featured")
+  displayOrder Int            @default(0) @map("display_order")
+  viewCount    Int            @default(0) @map("view_count")
+  uploadedById String         @map("uploaded_by_id")
+  publishedAt  DateTime?      @map("published_at")
+  deletedAt    DateTime?      @map("deleted_at")
+  createdAt    DateTime       @default(now()) @map("created_at")
+  updatedAt    DateTime       @updatedAt @map("updated_at")
+
+  category   DevotionalCategory @relation(fields: [categoryId], references: [id])
+  uploadedBy User               @relation("UploadedByAdmin", fields: [uploadedById], references: [id])
+  views      DocumentView[]
+
+  @@index([categoryId])
+  @@index([status])
+  @@index([language])
+  @@index([isFeatured])
+  @@index([accessType])
+  @@map("devotional_documents")
+}
+
+model DocumentView {
+  id         String   @id @default(uuid())
+  documentId String   @map("document_id")
+  userId     String?  @map("user_id")
+  viewedAt   DateTime @default(now()) @map("viewed_at")
+
+  document DevotionalDocument @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  user     User?              @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([documentId])
+  @@index([userId])
+  @@map("document_views")
+}
+
+model DocumentUpload {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  storageKey String   @unique @map("storage_key")
+  mimeType   String   @map("mime_type")
+  fileSize   Int      @map("file_size")
+  purpose    String
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("document_uploads")
+}
+
+model DevotionalContent {
+  id          String    @id @default(uuid())
+  type        String
+  title       String
+  body        String
+  language    String    @default("Hindi")
+  publishDate DateTime? @map("publish_date")
+  isPublished Boolean   @default(false) @map("is_published")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@index([type, publishDate])
+  @@map("devotional_content")
+}
+
+model DailyShloka {
+  id            String   @id @default(uuid())
+  sanskritText  String   @map("sanskrit_text")
+  transliteration String?
+  meaningEn     String   @map("meaning_en")
+  meaningHi     String   @map("meaning_hi")
+  source        String?
+  displayDate   DateTime @unique @map("display_date")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("daily_shlokas")
+}
+
+model Festival {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  festivalDate DateTime @map("festival_date")
+  poojaVidhi  String?  @map("pooja_vidhi")
+  isActive    Boolean  @default(true) @map("is_active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@index([festivalDate])
+  @@map("festivals")
+}
+
+// ==================== USER READING ====================
+
+model UserBook {
+  id           String    @id @default(uuid())
+  userId       String    @map("user_id")
+  title        String
+  localPath    String?   @map("local_path")
+  cloudKey     String?   @map("cloud_key")
+  totalPages   Int       @default(0) @map("total_pages")
+  currentPage  Int       @default(1) @map("current_page")
+  lastReadAt   DateTime? @map("last_read_at")
+  deletedAt    DateTime? @map("deleted_at")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("user_books")
+}
+
+model Bookmark {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  bookType   String   @map("book_type")
+  bookId     String   @map("book_id")
+  pageNumber Int      @map("page_number")
+  label      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookType, bookId, pageNumber])
+  @@index([userId, bookId])
+  @@map("bookmarks")
+}
+
+model Highlight {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  bookType     String   @map("book_type")
+  bookId       String   @map("book_id")
+  pageNumber   Int      @map("page_number")
+  selectedText String   @map("selected_text")
+  color        String   @default("#E58A24")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, bookId])
+  @@map("highlights")
+}
+
+model ReadingNote {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  bookType   String   @map("book_type")
+  bookId     String   @map("book_id")
+  pageNumber Int      @map("page_number")
+  content    String
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, bookId])
+  @@map("reading_notes")
+}
+
+model ReadingSession {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  bookType        String   @map("book_type")
+  bookId          String   @map("book_id")
+  durationSeconds Int      @map("duration_seconds")
+  pagesRead       Int      @default(0) @map("pages_read")
+  startedAt       DateTime @map("started_at")
+  endedAt         DateTime @map("ended_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, startedAt])
+  @@map("reading_sessions")
+}
+
+model LearningStreak {
+  id            String    @id @default(uuid())
+  userId        String    @unique @map("user_id")
+  currentStreak Int       @default(0) @map("current_streak")
+  longestStreak Int       @default(0) @map("longest_streak")
+  lastActiveAt  DateTime? @map("last_active_at")
+  updatedAt     DateTime  @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("learning_streaks")
+}
+
+model DailyGoal {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  goalDate        DateTime @map("goal_date")
+  targetMinutes   Int      @default(15) @map("target_minutes")
+  achievedMinutes Int      @default(0) @map("achieved_minutes")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, goalDate])
+  @@map("daily_goals")
+}
+
+// ==================== AI & CREDITS ====================
+
+model AIModelConfig {
+  id           String        @id @default(uuid())
+  requestType  AIRequestType @unique @map("request_type")
+  modelId      String        @map("model_id")
+  isActive     Boolean       @default(true) @map("is_active")
+  creditCost   Int           @default(1) @map("credit_cost")
+  maxTokens    Int           @default(1000) @map("max_tokens")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  @@map("ai_model_configs")
+}
+
+model AIRequest {
+  id          String        @id @default(uuid())
+  userId      String        @map("user_id")
+  requestType AIRequestType @map("request_type")
+  modelId     String        @map("model_id")
+  status      String
+  errorMsg    String?       @map("error_msg")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usage AIUsage?
+
+  @@index([userId, createdAt])
+  @@map("ai_requests")
+}
+
+model AIUsage {
+  id               String   @id @default(uuid())
+  requestId        String   @unique @map("request_id")
+  userId           String   @map("user_id")
+  promptTokens     Int      @default(0) @map("prompt_tokens")
+  completionTokens Int      @default(0) @map("completion_tokens")
+  estimatedCostUsd Decimal  @default(0) @map("estimated_cost_usd") @db.Decimal(10, 6)
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  request AIRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  user    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_usage")
+}
+
+model AICreditWallet {
+  id                String   @id @default(uuid())
+  userId            String   @unique @map("user_id")
+  explanationCredits Int     @default(5) @map("explanation_credits")
+  imageCredits      Int      @default(2) @map("image_credits")
+  resetAt           DateTime @map("reset_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("ai_credit_wallets")
+}
+
+model AICreditTransaction {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  creditType String   @map("credit_type")
+  amount     Int
+  reason     String
+  referenceId String? @map("reference_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
+  @@map("ai_credit_transactions")
+}
+
+// ==================== PAYMENTS & SUBSCRIPTIONS ====================
+
+model SubscriptionPlan {
+  id                  String   @id @default(uuid())
+  code                String   @unique
+  name                String
+  priceInr            Int      @map("price_inr")
+  durationDays        Int      @map("duration_days")
+  explanationAllowance Int     @default(100) @map("explanation_allowance")
+  imageAllowance      Int      @default(5) @map("image_allowance")
+  isActive            Boolean  @default(true) @map("is_active")
+  createdAt           DateTime @default(now()) @map("created_at")
+  updatedAt           DateTime @updatedAt @map("updated_at")
+
+  subscriptions Subscription[]
+
+  @@map("subscription_plans")
+}
+
+model Subscription {
+  id                 String              @id @default(uuid())
+  userId             String              @map("user_id")
+  planId             String              @map("plan_id")
+  provider           PaymentProviderType
+  providerSubId      String?             @map("provider_sub_id")
+  status             SubscriptionStatus  @default(PENDING)
+  currentPeriodStart DateTime?           @map("current_period_start")
+  currentPeriodEnd   DateTime?           @map("current_period_end")
+  createdAt          DateTime            @default(now()) @map("created_at")
+  updatedAt          DateTime            @updatedAt @map("updated_at")
+
+  user User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan SubscriptionPlan @relation(fields: [planId], references: [id])
+
+  @@index([userId, status])
+  @@map("subscriptions")
+}
+
+model PaymentTransaction {
+  id                String              @id @default(uuid())
+  userId            String              @map("user_id")
+  provider          PaymentProviderType
+  providerOrderId   String?             @map("provider_order_id")
+  providerPaymentId String?             @map("provider_payment_id")
+  amountInr         Int                 @map("amount_inr")
+  status            String
+  createdAt         DateTime            @default(now()) @map("created_at")
+  updatedAt         DateTime            @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([providerOrderId])
+  @@map("payment_transactions")
+}
+
+model PaymentWebhookEvent {
+  id          String              @id @default(uuid())
+  provider    PaymentProviderType
+  eventId     String              @unique @map("event_id")
+  eventType   String              @map("event_type")
+  payload     Json
+  processedAt DateTime?           @map("processed_at")
+  createdAt   DateTime            @default(now()) @map("created_at")
+
+  @@map("payment_webhook_events")
+}
+
+// ==================== AUDIO ====================
+
+model Bhajan {
+  id          String    @id @default(uuid())
+  title       String
+  artist      String?
+  category    String    @default("Bhajan")
+  language    String    @default("Hindi")
+  audioKey    String    @map("audio_key")
+  coverKey    String?   @map("cover_key")
+  durationSec Int       @default(0) @map("duration_sec")
+  isPremium   Boolean   @default(false) @map("is_premium")
+  isPublished Boolean   @default(false) @map("is_published")
+  deletedAt   DateTime? @map("deleted_at")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  playlistItems PlaylistItem[]
+  favorites     AudioFavorite[]
+
+  @@index([category, isPublished])
+  @@map("bhajans")
+}
+
+model Playlist {
+  id        String   @id @default(uuid())
+  userId    String?  @map("user_id")
+  name      String
+  isSystem  Boolean  @default(false) @map("is_system")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user  User?          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items PlaylistItem[]
+
+  @@map("playlists")
+}
+
+model PlaylistItem {
+  id         String @id @default(uuid())
+  playlistId String @map("playlist_id")
+  bhajanId   String @map("bhajan_id")
+  sortOrder  Int    @default(0) @map("sort_order")
+
+  playlist Playlist @relation(fields: [playlistId], references: [id], onDelete: Cascade)
+  bhajan   Bhajan   @relation(fields: [bhajanId], references: [id], onDelete: Cascade)
+
+  @@unique([playlistId, bhajanId])
+  @@map("playlist_items")
+}
+
+model AudioFavorite {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  bhajanId  String   @map("bhajan_id")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bhajan Bhajan @relation(fields: [bhajanId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bhajanId])
+  @@map("audio_favorites")
+}
+
+// ==================== SYSTEM ====================
+
+model NotificationPreference {
+  id                 String   @id @default(uuid())
+  userId             String   @unique @map("user_id")
+  dailyShlokaEnabled Boolean  @default(true) @map("daily_shloka_enabled")
+  festivalAlerts     Boolean  @default(true) @map("festival_alerts")
+  reminderTime       String   @default("07:00") @map("reminder_time")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
+}
+
+model SyncMetadata {
+  id         String   @id @default(uuid())
+  userId     String   @map("user_id")
+  entityType String   @map("entity_type")
+  lastSyncAt DateTime @map("last_sync_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, entityType])
+  @@map("sync_metadata")
+}
+
+model AdminActivityLog {
+  id         String   @id @default(uuid())
+  adminId    String   @map("admin_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String?  @map("entity_id")
+  details    Json?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  admin User @relation(fields: [adminId], references: [id], onDelete: Cascade)
+
+  @@index([adminId, createdAt])
+  @@map("admin_activity_logs")
+}
+
+model Referral {
+  id              String   @id @default(uuid())
+  referrerId      String   @map("referrer_id")
+  refereeId       String   @unique @map("referee_id")
+  referrerCredits Int      @default(25) @map("referrer_credits")
+  refereeCredits  Int      @default(10) @map("referee_credits")
+  status          String   @default("COMPLETED")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  referrer User @relation("ReferrerRelation", fields: [referrerId], references: [id], onDelete: Cascade)
+  referee  User @relation("RefereeRelation", fields: [refereeId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId])
+  @@map("referrals")
+}

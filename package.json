@@ -1,0 +1,16 @@
+{
+  "name": "bhakti-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Daily Devotional Companion - AI-Powered Devotional Reading & Learning Application",
+  "scripts": {
+    "db:up": "docker compose up -d postgres redis",
+    "db:down": "docker compose down",
+    "backend:dev": "npm --prefix backend run dev",
+    "backend:test": "npm --prefix backend test",
+    "admin:dev": "npm --prefix admin run dev",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build",
+    "mobile:start": "npm --prefix mobile start"
+  }
+}

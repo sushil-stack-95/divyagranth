@@ -1,0 +1,36 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: bhakti-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bhakti
+      POSTGRES_PASSWORD: bhakti_dev_password
+      POSTGRES_DB: bhakti_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - bhakti_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bhakti -d bhakti_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: bhakti-redis
+    restart: unless-stopped
+    ports:
+      - "6381:6379"
+    volumes:
+      - bhakti_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  bhakti_pgdata:
+  bhakti_redisdata:

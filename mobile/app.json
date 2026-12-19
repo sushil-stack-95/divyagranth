@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "DivyaGranth",
+    "slug": "divyagranth",
+    "version": "1.0.0",
+    "scheme": "divyagranth",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "android": {
+      "package": "com.bhaktiapp.companion"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-sqlite",
+      "expo-asset"
+    ]
+  }
+}

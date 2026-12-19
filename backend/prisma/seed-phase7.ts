@@ -1,0 +1,142 @@
+import { PrismaClient } from '@prisma/client';
+import { synthesizeDevotionalSpeech } from '../src/modules/tts/tts.service';
+import { saveFile } from '../src/services/storage/storage.service';
+
+const prisma = new PrismaClient();
+
+async function main() {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  await prisma.dailyShloka.upsert({
+    where: { displayDate: today },
+    update: {},
+    create: {
+      displayDate: today,
+      sanskritText: 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन। मा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥',
+      transliteration: 'Karmanye vadhikaraste ma phaleshu kadachana.',
+      meaningEn: 'You have a right to perform your prescribed duties, but you are not entitled to the fruits of your actions.',
+      meaningHi: 'तुम्हारा अधिकार केवल कर्म करने में है, उसके फल में कभी नहीं। इसलिए फल की चिंता छोड़कर निष्काम भाव से कर्म करो।',
+      source: 'Shrimad Bhagavad Gita 2.47',
+    },
+  });
+
+  const existingThought = await prisma.devotionalContent.findFirst({ where: { type: 'THOUGHT' } });
+  if (!existingThought) {
+    await prisma.devotionalContent.create({
+      data: {
+        type: 'THOUGHT',
+        title: 'आज का भक्ति विचार',
+        body: 'प्रतिदिन १० मिनट शांत मन से भगवद्गीता या हनुमान चालीसा का पाठ करने से मन में धैर्य, स्पष्टता और सकारात्मक ऊर्जा आती है।',
+        language: 'Hindi',
+        publishDate: today,
+        isPublished: true,
+      },
+    });
+  }
+
+  const existingFestival = await prisma.festival.findFirst();
+  if (!existingFestival) {
+    const nextWeek = new Date(today.getTime() + 5 * 86400000);
+    const nextMonth = new Date(today.getTime() + 14 * 86400000);
+    await prisma.festival.createMany({
+      data: [
+        {
+          name: 'एकादशी व्रत एवं श्रीहरि पूजन',
+          description: 'भगवान विष्णु की आराधना, तुलसी अर्पण और गीता पाठ का पावन दिवस।',
+          festivalDate: nextWeek,
+          poojaVidhi: 'प्रातः स्नान कर पीले पुष्प, तुलसी दल और पंचामृत अर्पित करें।',
+          isActive: true,
+        },
+        {
+          name: 'प्रदोष व्रत एवं शिव आराधना',
+          description: 'संध्या काल में भगवान शिव का अभिषेक एवं शिव ताण्डव स्तोत्र पाठ।',
+          festivalDate: nextMonth,
+          poojaVidhi: 'बेलपत्र, जल और धूप-दीप से प्रदोष काल में पूजन करें।',
+          isActive: true,
+        },
+      ],
+    });
+  }
+
+  const existingTracks = await prisma.bhajan.count();
+  if (existingTracks === 0) {
+    const tracks = [
+      {
+        title: 'श्री गणेश वंदना एवं आरती',
+        artist: 'मधुर (Satsang Audio)',
+        category: 'Aarti',
+        language: 'Hindi',
+        preset: 'satsang_male' as const,
+        script:
+          'वक्रतुण्ड महाकाय सूर्यकोटि समप्रभ। निर्विघ्नं कुरु मे देव सर्वकार्येषु सर्वदा। जय गणेश जय गणेश जय गणेश देवा। माता जाकी पार्वती पिता महादेवा।',
+      },
+      {
+        title: 'ॐ जय जगदीश हरे (पावन आरती)',
+        artist: 'स्वरा (Satsang Audio)',
+        category: 'Aarti',
+        language: 'Hindi',
+        preset: 'satsang_female' as const,
+        script:
+          'ॐ जय जगदीश हरे, स्वामी जय जगदीश हरे। भक्त जनों के संकट, क्षण में दूर करे। जो ध्यावै फल पावै, दुख बिनसे मन का। सुख संपति घर आवै, कष्ट मिटे तन का।',
+      },
+      {
+        title: 'श्री राम धुन — रघुपति राघव राजा राम',
+        artist: 'मधुर (Satsang Audio)',
+        category: 'Bhajan',
+        language: 'Hindi',
+        preset: 'satsang_male' as const,
+        script:
+          'रघुपति राघव राजा राम, पतित पावन सीता राम। सीता राम, सीता राम, भज प्यारे तू सीता राम। ईश्वर अल्लाह तेरो नाम, सबको सन्मति दे भगवान।',
+      },
+      {
+        title: 'गायत्री महामंत्र (१०८ जप परिचय)',
+        artist: 'स्वरा (Satsang Audio)',
+        category: 'Mantra',
+        language: 'Sanskrit',
+        preset: 'satsang_female' as const,
+        script:
+          'ॐ भूर्भुवः स्वः तत्सवितुर्वरेण्यं। भर्गो देवस्य धीमहि धियो यो नः प्रचोदयात्। ॐ शान्तिः शान्तिः शान्तिः।',
+      },
+    ];
+
+    const createdIds: string[] = [];
+    for (const tr of tracks) {
+      const mp3Buf = await synthesizeDevotionalSpeech(tr.script, tr.preset);
+      const saved = await saveFile('audio', `${tr.category.toLowerCase()}.mp3`, 'audio/mpeg', mp3Buf);
+      const created = await prisma.bhajan.create({
+        data: {
+          title: tr.title,
+          artist: tr.artist,
+          category: tr.category,
+          language: tr.language,
+          audioKey: saved.storageKey,
+          durationSec: Math.max(12, Math.round(mp3Buf.length / 6000)),
+          isPremium: false,
+          isPublished: true,
+        },
+      });
+      createdIds.push(created.id);
+    }
+
+    const playlist = await prisma.playlist.create({
+      data: { name: 'प्रातःकालीन संध्या वंदना', isSystem: true },
+    });
+    for (let i = 0; i < createdIds.length; i++) {
+      await prisma.playlistItem.create({
+        data: { playlistId: playlist.id, bhajanId: createdIds[i], sortOrder: i + 1 },
+      });
+    }
+  }
+
+  console.log('Phase 7 Daily Content, Festivals & Bhajan Audio seeded.');
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
