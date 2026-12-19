@@ -1,0 +1,55 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: divyagranth-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: bhakti
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-bhakti_prod_change_me}
+      POSTGRES_DB: bhakti_db
+    volumes:
+      - divyagranth_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U bhakti -d bhakti_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: divyagranth-redis
+    restart: unless-stopped
+    volumes:
+      - divyagranth_redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: divyagranth-api
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://bhakti:${POSTGRES_PASSWORD:-bhakti_prod_change_me}@postgres:5432/bhakti_db?schema=public
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "127.0.0.1:4000:4000"
+    volumes:
+      - ./backend/uploads:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  divyagranth_pgdata:
+  divyagranth_redisdata:
