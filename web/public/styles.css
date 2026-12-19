@@ -323,28 +323,58 @@ textarea {
 }
 
 .reader-text-card {
-  max-width: 680px;
+  width: 100%;
+  max-width: 720px;
   padding: 28px;
   border: 1px solid rgba(199, 154, 66, 0.5);
   border-radius: 14px;
-  background: rgba(255, 255, 255, 0.72);
-  line-height: 1.85;
+  background: rgba(255, 255, 255, 0.86);
+  color: var(--ink);
+  font-family: 'Noto Sans Devanagari', 'Inter', system-ui, sans-serif;
+  line-height: 1.9;
   font-size: 16px;
+}
+
+.devotional-reader.theme-sepia .reader-text-card {
+  background: #f4ebd9;
+  color: #30251f;
 }
 
 .devotional-reader.theme-dark .reader-text-card {
   background: #28201b;
+  color: #f3e8d8;
+}
+
+.reader-text-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.reader-text-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.reader-restoring-badge {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--saffron);
 }
 
 .reader-ornament {
   text-align: center;
   font-size: 26px;
   color: var(--saffron);
-  margin-bottom: 12px;
+  margin-bottom: 0;
 }
 
 .reader-extracted-text {
   white-space: pre-wrap;
+  word-break: break-word;
   margin: 0;
 }
 

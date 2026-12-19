@@ -6,6 +6,64 @@ pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.v2.mjs';
 export type ReaderTheme = 'cream' | 'sepia' | 'dark';
 export type TtsPreset = 'satsang_male' | 'satsang_female' | 'english_calm';
 
+function simpleHash(input: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < input.length; i++) {
+    h ^= input.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function getPageCacheKey(pdfUrl: string, page: number): string {
+  return `dg_clean_text_${simpleHash(pdfUrl)}_p${page}`;
+}
+
+function getCachedPageText(pdfUrl: string, page: number): string | null {
+  try {
+    return localStorage.getItem(getPageCacheKey(pdfUrl, page));
+  } catch {
+    return null;
+  }
+}
+
+function setCachedPageText(pdfUrl: string, page: number, text: string): void {
+  try {
+    localStorage.setItem(getPageCacheKey(pdfUrl, page), text);
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function hasCorruptedDevanagari(text: string): boolean {
+  if (!/[\u0900-\u097F]/.test(text)) return false;
+  if (/[\uFFFD\u25CC]/.test(text)) return true;
+  if (/(?:^|[\s।॥•\-—(])[\u0901-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963]/.test(text)) {
+    return true;
+  }
+  if (/\u094D(?:\s|$)/.test(text)) return true;
+  return false;
+}
+
+function captureCanvasJpegDataUrl(canvas: HTMLCanvasElement | null): string | undefined {
+  if (!canvas || canvas.width === 0 || canvas.height === 0) return undefined;
+  try {
+    const maxW = 1000;
+    const scale = canvas.width > maxW ? maxW / canvas.width : 1;
+    const tmp = document.createElement('canvas');
+    tmp.width = Math.max(1, Math.round(canvas.width * scale));
+    tmp.height = Math.max(1, Math.round(canvas.height * scale));
+    const ctx = tmp.getContext('2d');
+    if (!ctx) return undefined;
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, tmp.width, tmp.height);
+    ctx.drawImage(canvas, 0, 0, tmp.width, tmp.height);
+    return tmp.toDataURL('image/jpeg', 0.72);
+  } catch {
+    return undefined;
+  }
+}
+
 interface DevotionalPdfReaderProps {
   pdfUrl: string;
   currentPage: number;
@@ -34,6 +92,9 @@ export function DevotionalPdfReader({
   const [totalPages, setTotalPages] = useState(1);
   const [zoom, setZoom] = useState(1.2);
   const [loading, setLoading] = useState(true);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [restoringText, setRestoringText] = useState(false);
+  const [textRestored, setTextRestored] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pageText, setPageText] = useState('');
   const [selectedSnippet, setSelectedSnippet] = useState('');
@@ -41,6 +102,7 @@ export function DevotionalPdfReader({
   const [voicePreset, setVoicePreset] = useState<TtsPreset>('satsang_male');
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [audioLoading, setAudioLoading] = useState(false);
+  const restoreAttemptedRef = useRef<string | null>(null);
 
   // Stop audio on page change or unmount
   useEffect(() => {
@@ -77,12 +139,46 @@ export function DevotionalPdfReader({
     }
   }
 
+  async function restorePageText(rawText: string, pageNum: number, force = false): Promise<string> {
+    const attemptKey = `${pdfUrl}::${pageNum}`;
+    if (!force && restoreAttemptedRef.current === attemptKey) {
+      return rawText;
+    }
+    restoreAttemptedRef.current = attemptKey;
+    setRestoringText(true);
+    try {
+      const imageDataUrl = captureCanvasJpegDataUrl(canvasRef.current);
+      const res = await fetch('/api/v1/ai/restore-page-text', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rawText: rawText.slice(0, 7500), imageDataUrl }),
+      });
+      if (!res.ok) return rawText;
+      const json = (await res.json()) as { success?: boolean; data?: { text?: string } };
+      const cleaned = json.data?.text?.trim();
+      if (cleaned) {
+        setCachedPageText(pdfUrl, pageNum, cleaned);
+        setPageText(cleaned);
+        setTextRestored(true);
+        return cleaned;
+      }
+      return rawText;
+    } catch {
+      return rawText;
+    } finally {
+      setRestoringText(false);
+    }
+  }
+
   async function handleListenPage() {
-    const textToSpeak = (selectedSnippet || pageText).trim();
+    let textToSpeak = (selectedSnippet || pageText).trim();
     if (!textToSpeak) return;
     setAudioLoading(true);
     setError(null);
     try {
+      if (!selectedSnippet && !textRestored && hasCorruptedDevanagari(textToSpeak)) {
+        textToSpeak = await restorePageText(textToSpeak, currentPage);
+      }
       const res = await fetch('/api/v1/tts/speak', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -140,6 +236,9 @@ export function DevotionalPdfReader({
     if (!pdfDoc || !canvasRef.current) return;
     let cancelled = false;
     let renderTask: pdfjsLib.RenderTask | null = null;
+    setPageLoading(true);
+    setTextRestored(false);
+    setSelectedSnippet('');
 
     const safePage = Math.min(Math.max(1, currentPage), totalPages);
     pdfDoc.getPage(safePage).then(async (page) => {
@@ -204,21 +303,39 @@ export function DevotionalPdfReader({
         }
       }
 
-      setPageText(
-        extracted
-          .replace(/\u25CC/g, '')
-          .replace(/\s+([\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963])/g, '$1')
-          .replace(/[ \t]+/g, ' ')
-          .replace(/\n{3,}/g, '\n\n')
-          .trim(),
-      );
-    }).catch(() => {});
+      const cleanedText = extracted
+        .replace(/\u25CC/g, '')
+        .replace(/\s+([\u0900-\u0903\u093A-\u094F\u0951-\u0957\u0962\u0963])/g, '$1')
+        .replace(/[ \t]+/g, ' ')
+        .replace(/\n{3,}/g, '\n\n')
+        .trim();
+
+      const cached = getCachedPageText(pdfUrl, safePage);
+      if (cached) {
+        setPageText(cached);
+        setTextRestored(true);
+      } else {
+        setPageText(cleanedText);
+        setTextRestored(false);
+      }
+      setPageLoading(false);
+    }).catch(() => {
+      if (!cancelled) setPageLoading(false);
+    });
 
     return () => {
       cancelled = true;
       renderTask?.cancel();
     };
-  }, [pdfDoc, currentPage, totalPages, zoom]);
+  }, [pdfDoc, currentPage, totalPages, zoom, pdfUrl]);
+
+  // Auto-restore corrupted Devanagari text when Text Mode is active
+  useEffect(() => {
+    if (!showTextView || loading || pageLoading || restoringText || textRestored) return;
+    if (pageText && hasCorruptedDevanagari(pageText)) {
+      void restorePageText(pageText, currentPage);
+    }
+  }, [showTextView, loading, pageLoading, restoringText, textRestored, pageText, currentPage, pdfUrl]);
 
   // Keyboard arrow navigation
   useEffect(() => {
@@ -407,11 +524,34 @@ export function DevotionalPdfReader({
 
       {/* Sacred Book Stage */}
       <div className="reader-stage" onMouseUp={captureSelection}>
-        {loading && <div className="reader-status">Opening sacred text...</div>}
+        {(loading || (showTextView && pageLoading)) && (
+          <div className="reader-status">
+            {loading ? 'Opening sacred text...' : `Loading page ${currentPage}...`}
+          </div>
+        )}
         {error && <div className="error">{error}</div>}
-        {!loading && !error && showTextView && (
-          <div className="reader-text-card">
-            <div className="reader-ornament">ॐ</div>
+        {!loading && !pageLoading && !error && showTextView && (
+          <div
+            className="reader-text-card"
+            style={{ fontSize: `${Math.max(13, Math.round(16 * (zoom / 1.2)))}px` }}
+          >
+            <div className="reader-text-header">
+              <div className="reader-ornament">ॐ</div>
+              <div className="reader-text-actions">
+                {restoringText ? (
+                  <span className="reader-restoring-badge">✨ Restoring clear Devanagari text...</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="context-pill"
+                    onClick={() => void restorePageText(pageText, currentPage, true)}
+                    title="Transcribe clear Hindi/Sanskrit text from page image"
+                  >
+                    {textRestored ? '↻ Refresh Clean Text' : '✨ Clean Hindi Text'}
+                  </button>
+                )}
+              </div>
+            </div>
             <p className="reader-extracted-text">{pageText || 'No selectable text on this page.'}</p>
           </div>
         )}

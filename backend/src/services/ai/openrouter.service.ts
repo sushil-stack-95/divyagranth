@@ -156,3 +156,84 @@ export async function callOpenRouterImage(params: {
     modelId: params.modelId,
   };
 }
+
+const restoredPageCache = new Map<string, string>();
+const MAX_RESTORE_CACHE = 200;
+
+export async function callOpenRouterRestorePageText(params: {
+  modelId: string;
+  rawText: string;
+  imageDataUrl?: string;
+  cacheKey: string;
+}): Promise<string> {
+  const cached = restoredPageCache.get(params.cacheKey);
+  if (cached) {
+    return cached;
+  }
+
+  if (!env.OPENROUTER_API_KEY) {
+    throw new AppError(
+      503,
+      'OPENROUTER_API_KEY is not configured on the server',
+      'AI_NOT_CONFIGURED',
+    );
+  }
+
+  const systemPrompt =
+    'You are a precise Devanagari (Hindi/Sanskrit) and English devotional book transcriber. ' +
+    'Output ONLY the exact, complete, clean text from the page (preserving headings, shloka/verse line breaks, ' +
+    'numbers, and danda punctuation । and ॥). Fix any missing Devanagari matras or conjuncts using the page image. ' +
+    'Do not add commentary, notes, or markdown code fences.';
+
+  const userContent: Array<{ type: 'text'; text: string } | { type: 'image_url'; image_url: { url: string } }> = [];
+  if (params.imageDataUrl) {
+    userContent.push({
+      type: 'image_url',
+      image_url: { url: params.imageDataUrl },
+    });
+  }
+  userContent.push({
+    type: 'text',
+    text: params.rawText
+      ? `Transcribe this devotional page accurately. Reference PDF text (has missing Devanagari glyphs):\n${params.rawText.slice(0, 3500)}`
+      : 'Transcribe all text from this devotional book page accurately.',
+  });
+
+  const res = await fetchWithRetry(`${env.OPENROUTER_BASE_URL}/chat/completions`, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${env.OPENROUTER_API_KEY}`,
+      'Content-Type': 'application/json',
+      'HTTP-Referer': 'https://divyagranth.vibears.in',
+      'X-Title': 'DivyaGranth',
+    },
+    body: JSON.stringify({
+      model: params.modelId,
+      max_tokens: 2200,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: params.imageDataUrl ? userContent : userContent[0].type === 'text' ? userContent[0].text : '' },
+      ],
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new AppError(502, `OpenRouter request failed (${res.status}): ${errText}`, 'AI_GATEWAY_ERROR');
+  }
+
+  const data = (await res.json()) as {
+    choices?: Array<{ message?: { content?: string } }>;
+  };
+  const content = data.choices?.[0]?.message?.content?.trim();
+  if (!content) {
+    throw new AppError(502, 'Empty response from OpenRouter', 'AI_EMPTY_RESPONSE');
+  }
+
+  if (restoredPageCache.size >= MAX_RESTORE_CACHE) {
+    const oldestKey = restoredPageCache.keys().next().value;
+    if (oldestKey) restoredPageCache.delete(oldestKey);
+  }
+  restoredPageCache.set(params.cacheKey, content);
+  return content;
+}
