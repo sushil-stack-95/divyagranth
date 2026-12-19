@@ -1,0 +1,41 @@
+name: DivyaGranth CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Build Web App
+        working-directory: web
+        run: npm ci && npm run build
+
+      - name: Build Admin Panel
+        working-directory: admin
+        run: npm ci && npm run build
+
+      - name: Build Backend API
+        working-directory: backend
+        run: npm ci && npx prisma generate && npm run build
+
+      - name: Trigger Render Deploy Hook (if configured)
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK_URL" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK_URL"
+            echo "Triggered Render auto-deploy."
+          else
+            echo "RENDER_DEPLOY_HOOK_URL secret not set; skipping hook."
+          fi

@@ -1,0 +1,20 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import * as esbuild from 'esbuild';
+
+fs.mkdirSync('dist', { recursive: true });
+for (const file of ['index.html', 'styles.css', 'pdf.worker.min.mjs']) {
+  const src = path.join('public', file);
+  if (fs.existsSync(src)) {
+    fs.copyFileSync(src, path.join('dist', file));
+  }
+}
+
+await esbuild.build({
+  entryPoints: ['src/main.tsx'],
+  bundle: true,
+  outfile: 'dist/bundle.js',
+  minify: true,
+  sourcemap: true,
+  loader: { '.tsx': 'tsx', '.ts': 'ts' },
+});

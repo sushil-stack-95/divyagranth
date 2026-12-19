@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.mjs",
-    "build": "tsc -b && esbuild src/main.tsx --bundle --outfile=dist/bundle.js --minify --sourcemap --loader:.tsx=tsx --loader:.ts=ts",
+    "build": "tsc -b && node build.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

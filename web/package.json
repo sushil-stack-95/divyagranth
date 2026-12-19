@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "node dev-server.mjs",
-    "build": "tsc --noEmit && esbuild src/main.tsx --bundle --outfile=dist/bundle.js --minify --sourcemap --loader:.tsx=tsx --loader:.ts=ts",
+    "build": "tsc --noEmit && node build.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
