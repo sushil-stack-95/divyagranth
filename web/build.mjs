@@ -3,11 +3,16 @@ import path from 'node:path';
 import * as esbuild from 'esbuild';
 
 fs.mkdirSync('dist', { recursive: true });
-for (const file of ['index.html', 'styles.css', 'pdf.worker.min.mjs']) {
+for (const file of ['index.html', 'styles.css']) {
   const src = path.join('public', file);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join('dist', file));
   }
+}
+
+const workerSrc = path.join('node_modules', 'pdfjs-dist', 'build', 'pdf.worker.min.mjs');
+if (fs.existsSync(workerSrc)) {
+  fs.copyFileSync(workerSrc, path.join('dist', 'pdf.worker.v2.mjs'));
 }
 
 await esbuild.build({

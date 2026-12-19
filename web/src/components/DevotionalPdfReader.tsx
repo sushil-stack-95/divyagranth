@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as pdfjsLib from 'pdfjs-dist';
 
-pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs';
+pdfjsLib.GlobalWorkerOptions.workerSrc = '/pdf.worker.v2.mjs';
 
 export type ReaderTheme = 'cream' | 'sepia' | 'dark';
 export type TtsPreset = 'satsang_male' | 'satsang_female' | 'english_calm';
