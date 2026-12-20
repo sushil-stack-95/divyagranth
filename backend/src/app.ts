@@ -17,6 +17,7 @@ import {
   webhooksRouter,
 } from './modules/payments/payments.routes';
 import { readingRouter } from './modules/reading/reading.routes';
+import { quotesRouter } from './modules/quotes/quotes.routes';
 import { storageRouter } from './modules/storage/storage.routes';
 import { trackerRouter } from './modules/tracker/tracker.routes';
 import { ttsRouter } from './modules/tts/tts.routes';
@@ -65,6 +66,7 @@ export function createApp() {
   app.use('/api/v1/audio', audioRouter);
   app.use('/api/v1/content', contentRouter);
   app.use('/api/v1/ai', aiRouter);
+  app.use('/api/v1/quotes', quotesRouter);
   app.use('/api/v1/tts', ttsRouter);
   app.use('/api/v1/payments', paymentsRouter);
   app.use('/api/v1/subscriptions', subscriptionsRouter);

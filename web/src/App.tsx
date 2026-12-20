@@ -107,6 +107,9 @@ export function App() {
     source: string;
     docId?: string;
     page?: number;
+    shortCode?: string;
+    shortLoading?: boolean;
+    dirty?: boolean;
   } | null>(null);
   const [sharedLandingQuote, setSharedLandingQuote] = useState<{
     quote: string;
@@ -131,16 +134,35 @@ export function App() {
       setAuthModalOpen(true);
     }
 
-    const quoteParam = params.get('quote');
-    if (quoteParam && quoteParam.trim()) {
-      const pageParam = Number(params.get('page') || '1');
-      setSharedLandingQuote({
-        quote: quoteParam.trim(),
-        source: params.get('source')?.trim() || 'DivyaGranth',
-        docId: params.get('doc')?.trim() || undefined,
-        page: Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1,
-      });
+    const pathMatch = window.location.pathname.match(/^\/q\/([A-Za-z0-9]+)\/?$/);
+    const shortCodeParam = pathMatch?.[1] || params.get('q')?.trim();
+    if (shortCodeParam) {
       setWelcomeOfferOpen(false);
+      webApi
+        .getSharedQuote(shortCodeParam)
+        .then((sq) => {
+          setSharedLandingQuote({
+            quote: sq.quote,
+            source: sq.source,
+            docId: sq.docId || undefined,
+            page: sq.pageNumber || 1,
+          });
+        })
+        .catch(() => {
+          showToast('Shared quote link not found or expired.');
+        });
+    } else {
+      const quoteParam = params.get('quote');
+      if (quoteParam && quoteParam.trim()) {
+        const pageParam = Number(params.get('page') || '1');
+        setSharedLandingQuote({
+          quote: quoteParam.trim(),
+          source: params.get('source')?.trim() || 'DivyaGranth',
+          docId: params.get('doc')?.trim() || undefined,
+          page: Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1,
+        });
+        setWelcomeOfferOpen(false);
+      }
     }
 
     webApi.getCategories().then(setCategories).catch(() => {});
@@ -421,16 +443,53 @@ export function App() {
     setTimeout(() => setToastMsg(null), 2500);
   }
 
+  async function generateShortLink(draft: {
+    quote: string;
+    source: string;
+    docId?: string;
+    page?: number;
+  }): Promise<string | undefined> {
+    setShareDraft((prev) => (prev ? { ...prev, shortLoading: true } : prev));
+    try {
+      const res = await webApi.createSharedQuote({
+        quote: draft.quote.trim().slice(0, 1800),
+        source: draft.source.trim() || 'DivyaGranth',
+        docId: draft.docId,
+        pageNumber: draft.page,
+      });
+      setShareDraft((prev) =>
+        prev ? { ...prev, shortCode: res.code, shortLoading: false, dirty: false } : prev,
+      );
+      return res.code;
+    } catch {
+      setShareDraft((prev) => (prev ? { ...prev, shortLoading: false } : prev));
+      return undefined;
+    }
+  }
+
   function openShareQuote(quote: string, source: string, docId?: string, pageNum?: number) {
-    setShareDraft({
-      quote: quote.trim().slice(0, 800),
+    const initial = {
+      quote: quote.trim().slice(0, 1200),
       source: source.trim() || 'DivyaGranth',
       docId,
       page: pageNum,
-    });
+      shortLoading: true,
+      dirty: false,
+    };
+    setShareDraft(initial);
+    void generateShortLink(initial);
   }
 
-  function buildShareUrl(draft: { quote: string; source: string; docId?: string; page?: number }): string {
+  function buildShareUrl(draft: {
+    quote: string;
+    source: string;
+    docId?: string;
+    page?: number;
+    shortCode?: string;
+  }): string {
+    if (draft.shortCode) {
+      return `${window.location.origin}/q/${draft.shortCode}`;
+    }
     const url = new URL(window.location.origin);
     url.searchParams.set('quote', draft.quote.trim().slice(0, 600));
     if (draft.source.trim()) url.searchParams.set('source', draft.source.trim());
@@ -1549,7 +1608,7 @@ export function App() {
               <textarea
                 rows={4}
                 value={shareDraft.quote}
-                onChange={(e) => setShareDraft({ ...shareDraft, quote: e.target.value })}
+                onChange={(e) => setShareDraft({ ...shareDraft, quote: e.target.value, dirty: true })}
                 style={{ marginBottom: 10 }}
               />
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
@@ -1557,13 +1616,30 @@ export function App() {
               </label>
               <input
                 value={shareDraft.source}
-                onChange={(e) => setShareDraft({ ...shareDraft, source: e.target.value })}
+                onChange={(e) => setShareDraft({ ...shareDraft, source: e.target.value, dirty: true })}
                 style={{ marginBottom: 10 }}
               />
               <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
-                Shareable Link
+                Short Share Link
               </label>
-              <input readOnly value={shareUrl} style={{ fontSize: 12, marginBottom: 14, color: 'var(--muted)' }} />
+              <div style={{ display: 'flex', gap: 6, marginBottom: 14, alignItems: 'center' }}>
+                <input
+                  readOnly
+                  value={shareDraft.shortLoading ? 'Generating short link...' : shareUrl}
+                  style={{ fontSize: 13, fontWeight: 600, color: 'var(--maroon)' }}
+                />
+                {shareDraft.dirty && (
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={shareDraft.shortLoading || !shareDraft.quote.trim()}
+                    onClick={() => void generateShortLink(shareDraft)}
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    🔄 Update Link
+                  </button>
+                )}
+              </div>
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 <button
@@ -1639,7 +1715,7 @@ export function App() {
           className="modal-backdrop"
           onClick={() => {
             setSharedLandingQuote(null);
-            window.history.replaceState({}, '', window.location.pathname);
+            window.history.replaceState({}, '', '/');
           }}
         >
           <div className="card modal-card" style={{ maxWidth: 520, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
@@ -1678,7 +1754,7 @@ export function App() {
                       });
                       setCurrentPage(sharedLandingQuote.page || 1);
                       setSharedLandingQuote(null);
-                      window.history.replaceState({}, '', window.location.pathname);
+                      window.history.replaceState({}, '', '/');
                       setPage('reader');
                     } catch (err) {
                       setError(err instanceof Error ? err.message : 'Sign in or upgrade to read this Granth');
@@ -1694,7 +1770,7 @@ export function App() {
                 onClick={() => {
                   setSelectedText(sharedLandingQuote.quote);
                   setSharedLandingQuote(null);
-                  window.history.replaceState({}, '', window.location.pathname);
+                  window.history.replaceState({}, '', '/');
                   setPage('create');
                 }}
               >
@@ -1706,7 +1782,7 @@ export function App() {
                 onClick={() => {
                   const copy = sharedLandingQuote;
                   setSharedLandingQuote(null);
-                  window.history.replaceState({}, '', window.location.pathname);
+                  window.history.replaceState({}, '', '/');
                   openShareQuote(copy.quote, copy.source, copy.docId, copy.page);
                 }}
               >
@@ -1717,7 +1793,7 @@ export function App() {
                 className="btn btn-secondary"
                 onClick={() => {
                   setSharedLandingQuote(null);
-                  window.history.replaceState({}, '', window.location.pathname);
+                  window.history.replaceState({}, '', '/');
                 }}
               >
                 Close

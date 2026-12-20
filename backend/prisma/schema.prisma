@@ -638,3 +638,16 @@ model Referral {
   @@index([referrerId])
   @@map("referrals")
 }
+
+model SharedQuote {
+  id         String   @id @default(uuid())
+  code       String   @unique
+  quote      String
+  source     String   @default("DivyaGranth")
+  docId      String?  @map("doc_id")
+  pageNumber Int?     @map("page_number")
+  viewCount  Int      @default(0) @map("view_count")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("shared_quotes")
+}

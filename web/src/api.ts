@@ -288,4 +288,27 @@ export const webApi = {
   cancelSubscription: () => req('/payments/cancel', { method: 'POST' }),
 
   deleteAccount: () => req('/auth/account', { method: 'DELETE' }),
+
+  createSharedQuote: (payload: {
+    quote: string;
+    source: string;
+    docId?: string;
+    pageNumber?: number;
+  }) =>
+    req<{
+      code: string;
+      quote: string;
+      source: string;
+      docId?: string | null;
+      pageNumber?: number | null;
+    }>('/quotes/share', { method: 'POST', body: JSON.stringify(payload) }),
+
+  getSharedQuote: (code: string) =>
+    req<{
+      code: string;
+      quote: string;
+      source: string;
+      docId?: string | null;
+      pageNumber?: number | null;
+    }>(`/quotes/${encodeURIComponent(code)}`),
 };
