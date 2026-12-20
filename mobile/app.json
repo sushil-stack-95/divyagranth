@@ -1,13 +1,39 @@
 {
   "expo": {
-    "name": "DivyaGranth",
+    "name": "DivyaGranth – Daily Devotional Companion",
     "slug": "divyagranth",
+    "description": "Read Shrimad Bhagavad Gita, Shri Hanuman Chalisa, Aarti, Bhajan, Mantra, Stotra & Vrat Katha with AI shloka explanations, Satsang audio, quote image studio & daily reading tracker.",
     "version": "1.0.0",
     "scheme": "divyagranth",
+    "primaryColor": "#722C32",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "android": {
-      "package": "com.bhaktiapp.companion"
+      "package": "com.bhaktiapp.companion",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "divyagranth.vibears.in",
+              "pathPrefix": "/q/"
+            },
+            {
+              "scheme": "https",
+              "host": "divyagranth.vibears.in",
+              "pathPrefix": "/"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "web": {
+      "name": "DivyaGranth – Daily Devotional Companion",
+      "shortName": "DivyaGranth",
+      "description": "AI-powered devotional reading & learning app for Gita, Hanuman Chalisa, Aarti, Bhajan & Stotra."
     },
     "plugins": [
       "expo-router",

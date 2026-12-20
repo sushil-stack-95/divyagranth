@@ -179,6 +179,24 @@ export function App() {
   }, []);
 
   useEffect(() => {
+    const titleMap: Record<Page, string> = {
+      home: 'DivyaGranth – Daily Devotional Companion | Gita, Hanuman Chalisa, Aarti & Bhajan',
+      granth: 'Devotional Granth Library – Bhagavad Gita, Hanuman Chalisa & Aarti PDFs | DivyaGranth',
+      personal: 'Personal PDF Library – Upload & Read Sacred Books | DivyaGranth',
+      create: 'AI Quote Image Studio – Create Devotional Shloka Cards | DivyaGranth',
+      bhajan: 'Bhajan, Aarti & Mantra Satsang Audio | DivyaGranth',
+      tracker: 'Sadhana & Reading Streak Tracker | DivyaGranth',
+      notes: 'My Saved & Voice Reading Notes | DivyaGranth',
+      premium: 'DivyaGranth Premium Plans – AI Explanations & Sacred Library',
+      reader: activeBook ? `${activeBook.title} (Page ${currentPage}) | DivyaGranth` : 'PDF Reader | DivyaGranth',
+      profile: 'Profile & Referral Credits | DivyaGranth',
+    };
+    document.title = sharedLandingQuote
+      ? `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`
+      : titleMap[page];
+  }, [page, activeBook, currentPage, sharedLandingQuote]);
+
+  useEffect(() => {
     webApi
       .getDocuments({
         categoryId: selectedCat || undefined,

@@ -1,0 +1,10 @@
+{
+  "name": "DivyaGranth – Daily Devotional Companion",
+  "short_name": "DivyaGranth",
+  "description": "Read Shrimad Bhagavad Gita, Hanuman Chalisa, Aarti, Bhajan, Mantra & Stotra with AI explanations and Satsang audio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FFF9EF",
+  "theme_color": "#722C32",
+  "lang": "hi-IN"
+}
