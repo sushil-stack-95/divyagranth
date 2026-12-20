@@ -116,6 +116,13 @@ export function QuoteStudio({
         ctx.font = `600 ${Math.round(fontSize * 0.52)}px "Inter", sans-serif`;
         ctx.fillText(`— ${source.trim()}`, w / 2, h * 0.83);
       }
+
+      ctx.save();
+      ctx.globalAlpha = 0.88;
+      ctx.fillStyle = aiImageUrl ? '#FFF9EF' : theme.accent;
+      ctx.font = `500 ${Math.max(20, Math.round(fontSize * 0.42))}px "Inter", sans-serif`;
+      ctx.fillText('divyagranth.vibears.in', w / 2, h * 0.905);
+      ctx.restore();
     };
 
     if (aiImageUrl) {
