@@ -221,9 +221,29 @@ export const api = {
       body: JSON.stringify({ ...payload, isPublished: true }),
     }),
 
-  createFestival: (payload: { name: string; description?: string; festivalDate: string }) =>
+  createFestival: (payload: {
+    name: string;
+    description?: string;
+    festivalDate: string;
+    poojaVidhi?: string;
+  }) =>
     request('/admin/content/festival', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  getFestivals: () =>
+    request<
+      Array<{
+        id: string;
+        name: string;
+        description?: string | null;
+        festivalDate: string;
+        poojaVidhi?: string | null;
+        isActive: boolean;
+      }>
+    >('/admin/content/festivals'),
+
+  deleteFestival: (id: string) =>
+    request<void>(`/admin/content/festival/${id}`, { method: 'DELETE' }),
 };

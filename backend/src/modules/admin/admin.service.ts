@@ -414,6 +414,19 @@ export async function createFestival(
   return item;
 }
 
+export async function listAdminFestivals() {
+  return prisma.festival.findMany({
+    orderBy: { festivalDate: 'asc' },
+  });
+}
+
+export async function deleteFestival(adminId: string, festivalId: string) {
+  const existing = await prisma.festival.findUnique({ where: { id: festivalId } });
+  if (!existing) throw new NotFoundError('Festival not found');
+  await prisma.festival.delete({ where: { id: festivalId } });
+  await logAdminAction(adminId, 'DELETE_FESTIVAL', 'festival', festivalId);
+}
+
 export async function createAudioTrack(
   adminId: string,
   data: {

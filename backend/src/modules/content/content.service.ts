@@ -5,7 +5,7 @@ export async function getHomeDailyContent() {
   const todayEnd = new Date(now);
   todayEnd.setHours(23, 59, 59, 999);
 
-  const [dailyShloka, dailyThought, festivals, recentBooks, popularAudio] = await Promise.all([
+  const [dailyShloka, dailyThought, recentBooks, popularAudio] = await Promise.all([
     prisma.dailyShloka.findFirst({
       where: { displayDate: { lte: todayEnd } },
       orderBy: { displayDate: 'desc' },
@@ -13,11 +13,6 @@ export async function getHomeDailyContent() {
     prisma.devotionalContent.findFirst({
       where: { type: 'THOUGHT', isPublished: true },
       orderBy: [{ publishDate: 'desc' }, { createdAt: 'desc' }],
-    }),
-    prisma.festival.findMany({
-      where: { isActive: true, festivalDate: { gte: new Date(now.getTime() - 86400000) } },
-      orderBy: { festivalDate: 'asc' },
-      take: 5,
     }),
     prisma.devotionalDocument.findMany({
       where: { status: 'PUBLISHED', deletedAt: null },
@@ -44,6 +39,21 @@ export async function getHomeDailyContent() {
       },
     }),
   ]);
+
+  const upcomingFestivals = await prisma.festival.findMany({
+    where: { isActive: true, festivalDate: { gte: new Date(now.getTime() - 86400000) } },
+    orderBy: { festivalDate: 'asc' },
+    take: 5,
+  });
+
+  const festivals =
+    upcomingFestivals.length > 0
+      ? upcomingFestivals
+      : await prisma.festival.findMany({
+          where: { isActive: true },
+          orderBy: { festivalDate: 'desc' },
+          take: 5,
+        });
 
   return {
     dailyShloka,

@@ -37,6 +37,18 @@ export function App() {
   const [thoughtBody, setThoughtBody] = useState('');
   const [festName, setFestName] = useState('');
   const [festDate, setFestDate] = useState('');
+  const [festDesc, setFestDesc] = useState('');
+  const [festVidhi, setFestVidhi] = useState('');
+  const [festivals, setFestivals] = useState<
+    Array<{
+      id: string;
+      name: string;
+      description?: string | null;
+      festivalDate: string;
+      poojaVidhi?: string | null;
+      isActive: boolean;
+    }>
+  >([]);
   const [contentMsg, setContentMsg] = useState<string | null>(null);
 
   // New document form
@@ -79,18 +91,20 @@ export function App() {
   }, []);
 
   async function refreshData() {
-    const [dash, cats, docs, usrs, plns] = await Promise.all([
+    const [dash, cats, docs, usrs, plns, fests] = await Promise.all([
       api.getDashboard(),
       api.getCategories(),
       api.getDocuments(),
       api.getUsers(userSearch || undefined),
       api.getPlans(),
+      api.getFestivals(),
     ]);
     setStats(dash);
     setCategories(cats);
     setDocuments(docs);
     setUsersList(usrs);
     setPlans(plns);
+    setFestivals(fests);
     if (cats.length > 0 && !categoryId) {
       setCategoryId(cats[0].id);
     }
@@ -722,11 +736,16 @@ export function App() {
                 try {
                   await api.createFestival({
                     name: festName,
+                    description: festDesc.trim() || undefined,
+                    poojaVidhi: festVidhi.trim() || undefined,
                     festivalDate: new Date(festDate).toISOString(),
                   });
                   setContentMsg('Festival added!');
                   setFestName('');
                   setFestDate('');
+                  setFestDesc('');
+                  setFestVidhi('');
+                  await refreshData();
                 } catch (err) {
                   setError(err instanceof Error ? err.message : 'Failed');
                 }
@@ -742,11 +761,72 @@ export function App() {
                   Date
                   <input type="date" value={festDate} onChange={(e) => setFestDate(e.target.value)} required />
                 </label>
+                <label>
+                  Description
+                  <input
+                    value={festDesc}
+                    onChange={(e) => setFestDesc(e.target.value)}
+                    placeholder="Short description in Hindi or English"
+                  />
+                </label>
+                <label>
+                  Pooja Vidhi (Optional)
+                  <input
+                    value={festVidhi}
+                    onChange={(e) => setFestVidhi(e.target.value)}
+                    placeholder="Recommended mantra, vrat or pooja"
+                  />
+                </label>
               </div>
               <button className="btn" style={{ marginTop: 12 }} type="submit">
                 Add Festival
               </button>
             </form>
+
+            <div className="card" style={{ marginTop: 16 }}>
+              <h3 style={{ marginTop: 0 }}>Upcoming & Scheduled Festivals ({festivals.length})</h3>
+              {festivals.length === 0 ? (
+                <div style={{ color: '#6b7280' }}>No festivals added yet.</div>
+              ) : (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>Festival</th>
+                      <th>Date</th>
+                      <th>Description</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {festivals.map((f) => (
+                      <tr key={f.id}>
+                        <td><strong>{f.name}</strong></td>
+                        <td>{new Date(f.festivalDate).toLocaleDateString()}</td>
+                        <td style={{ fontSize: 13 }}>{f.description || '—'}</td>
+                        <td>
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{ color: '#b91c1c', padding: '4px 10px', fontSize: 12 }}
+                            onClick={async () => {
+                              try {
+                                await api.deleteFestival(f.id);
+                                setContentMsg('Festival deleted.');
+                                await refreshData();
+                              } catch (err) {
+                                setError(err instanceof Error ? err.message : 'Failed to delete');
+                              }
+                            }}
+                          >
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
           </>
         )}
 

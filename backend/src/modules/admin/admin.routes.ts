@@ -24,9 +24,11 @@ import {
   createDocument,
   createFestival,
   deactivateUserSubscription,
+  deleteFestival,
   getAdminPreviewUrl,
   getDashboardStats,
   listAdminDocuments,
+  listAdminFestivals,
   listAdminUsers,
   listSubscriptionPlans,
   publishDocument,
@@ -286,6 +288,19 @@ adminRouter.post(
   },
 );
 
+adminRouter.get(
+  '/content/festivals',
+  requireRole(RoleName.CONTENT_ADMIN),
+  async (_req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await listAdminFestivals();
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
 adminRouter.post(
   '/content/festival',
   requireRole(RoleName.CONTENT_ADMIN),
@@ -294,6 +309,19 @@ adminRouter.post(
     try {
       const data = await createFestival(req.user!.sub, req.body);
       res.status(201).json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+adminRouter.delete(
+  '/content/festival/:id',
+  requireRole(RoleName.CONTENT_ADMIN),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      await deleteFestival(req.user!.sub, String(req.params.id));
+      res.json({ success: true, message: 'Festival deleted' });
     } catch (err) {
       next(err);
     }
