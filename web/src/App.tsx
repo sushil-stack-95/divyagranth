@@ -102,6 +102,18 @@ export function App() {
   const [fullName, setFullName] = useState('');
   const [referralCodeInput, setReferralCodeInput] = useState('');
   const [referralSummary, setReferralSummary] = useState<ReferralSummary | null>(null);
+  const [shareDraft, setShareDraft] = useState<{
+    quote: string;
+    source: string;
+    docId?: string;
+    page?: number;
+  } | null>(null);
+  const [sharedLandingQuote, setSharedLandingQuote] = useState<{
+    quote: string;
+    source: string;
+    docId?: string;
+    page?: number;
+  } | null>(null);
 
   function changeAppLanguage(nextLang: AppLanguage) {
     setAppLang(nextLang);
@@ -117,6 +129,18 @@ export function App() {
       setReferralCodeInput(refParam.toUpperCase());
       setIsRegister(true);
       setAuthModalOpen(true);
+    }
+
+    const quoteParam = params.get('quote');
+    if (quoteParam && quoteParam.trim()) {
+      const pageParam = Number(params.get('page') || '1');
+      setSharedLandingQuote({
+        quote: quoteParam.trim(),
+        source: params.get('source')?.trim() || 'DivyaGranth',
+        docId: params.get('doc')?.trim() || undefined,
+        page: Number.isFinite(pageParam) && pageParam > 0 ? pageParam : 1,
+      });
+      setWelcomeOfferOpen(false);
     }
 
     webApi.getCategories().then(setCategories).catch(() => {});
@@ -397,14 +421,42 @@ export function App() {
     setTimeout(() => setToastMsg(null), 2500);
   }
 
+  function openShareQuote(quote: string, source: string, docId?: string, pageNum?: number) {
+    setShareDraft({
+      quote: quote.trim().slice(0, 800),
+      source: source.trim() || 'DivyaGranth',
+      docId,
+      page: pageNum,
+    });
+  }
+
+  function buildShareUrl(draft: { quote: string; source: string; docId?: string; page?: number }): string {
+    const url = new URL(window.location.origin);
+    url.searchParams.set('quote', draft.quote.trim().slice(0, 600));
+    if (draft.source.trim()) url.searchParams.set('source', draft.source.trim());
+    if (draft.docId) url.searchParams.set('doc', draft.docId);
+    if (draft.page && draft.page > 0) url.searchParams.set('page', String(draft.page));
+    return url.toString();
+  }
+
   async function handleSelectTextAction(
     text: string,
-    action: 'explain' | 'translate' | 'highlight' | 'copy',
+    action: 'explain' | 'translate' | 'highlight' | 'copy' | 'share',
   ) {
     if (!text.trim()) return;
     if (action === 'copy') {
       await navigator.clipboard?.writeText(text);
       showToast('Copied text to clipboard!');
+      return;
+    }
+    if (action === 'share') {
+      const source = activeBook ? `${activeBook.title} (Page ${currentPage})` : 'DivyaGranth';
+      openShareQuote(
+        text,
+        source,
+        activeBook?.bookType === 'admin' ? activeBook.id : undefined,
+        activeBook?.bookType === 'admin' ? currentPage : undefined,
+      );
       return;
     }
     setSelectedText(text);
@@ -642,8 +694,23 @@ export function App() {
                   : homeContent?.dailyShloka?.meaningHi ?? t.dailyShlokaMeaning}
               </p>
               {homeContent?.dailyShloka?.source && (
-                <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600, marginTop: 8 }}>
-                  — {homeContent.dailyShloka.source}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+                  <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>
+                    — {homeContent.dailyShloka.source}
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ padding: '4px 10px', fontSize: 12 }}
+                    onClick={() =>
+                      openShareQuote(
+                        homeContent.dailyShloka!.sanskritText,
+                        homeContent.dailyShloka!.source || 'Daily Shloka',
+                      )
+                    }
+                  >
+                    🔗 Share Shloka
+                  </button>
                 </div>
               )}
             </div>
@@ -796,6 +863,7 @@ export function App() {
               setUser(refreshed);
             }}
             onRequireAuth={() => setAuthModalOpen(true)}
+            onShareQuote={(quote, source) => openShareQuote(quote, source || 'DivyaGranth Quote Studio')}
           />
         )}
 
@@ -1461,6 +1529,200 @@ export function App() {
                 onError={(msg) => setError(msg)}
               />
             </form>
+          </div>
+        </div>
+      )}
+
+      {shareDraft && (() => {
+        const shareUrl = buildShareUrl(shareDraft);
+        const shareMessage = `“${shareDraft.quote.trim()}”\n— ${shareDraft.source}\n\nRead on DivyaGranth:\n${shareUrl}`;
+        return (
+          <div className="modal-backdrop" onClick={() => setShareDraft(null)}>
+            <div className="card modal-card" style={{ maxWidth: 520 }} onClick={(e) => e.stopPropagation()}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h2 style={{ margin: 0, color: 'var(--maroon)' }}>🔗 Share Quote & Link</h2>
+                <button className="btn btn-secondary" onClick={() => setShareDraft(null)}>✕</button>
+              </div>
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                Quote / Line (you can trim or edit before sharing)
+              </label>
+              <textarea
+                rows={4}
+                value={shareDraft.quote}
+                onChange={(e) => setShareDraft({ ...shareDraft, quote: e.target.value })}
+                style={{ marginBottom: 10 }}
+              />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                Source
+              </label>
+              <input
+                value={shareDraft.source}
+                onChange={(e) => setShareDraft({ ...shareDraft, source: e.target.value })}
+                style={{ marginBottom: 10 }}
+              />
+              <label style={{ display: 'block', fontSize: 12, fontWeight: 700, marginBottom: 4 }}>
+                Shareable Link
+              </label>
+              <input readOnly value={shareUrl} style={{ fontSize: 12, marginBottom: 14, color: 'var(--muted)' }} />
+
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={async () => {
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({
+                          title: `DivyaGranth — ${shareDraft.source}`,
+                          text: `“${shareDraft.quote.trim()}” — ${shareDraft.source}`,
+                          url: shareUrl,
+                        });
+                        return;
+                      } catch {
+                        // fallback to clipboard
+                      }
+                    }
+                    await navigator.clipboard?.writeText(shareMessage);
+                    showToast('Quote + Link copied!');
+                  }}
+                >
+                  📤 Share Now
+                </button>
+                <a
+                  className="btn btn-secondary"
+                  href={`https://wa.me/?text=${encodeURIComponent(shareMessage)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none' }}
+                >
+                  💬 WhatsApp
+                </a>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(shareMessage);
+                    showToast('Quote + Link copied!');
+                  }}
+                >
+                  📋 Copy Quote + Link
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={async () => {
+                    await navigator.clipboard?.writeText(shareUrl);
+                    showToast('Link copied!');
+                  }}
+                >
+                  🔗 Copy Link
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => {
+                    setSelectedText(shareDraft.quote);
+                    setShareDraft(null);
+                    setPage('create');
+                  }}
+                >
+                  🎨 Create Quote Image
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
+      {sharedLandingQuote && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setSharedLandingQuote(null);
+            window.history.replaceState({}, '', window.location.pathname);
+          }}
+        >
+          <div className="card modal-card" style={{ maxWidth: 520, textAlign: 'center' }} onClick={(e) => e.stopPropagation()}>
+            <div style={{ fontSize: 28, color: 'var(--saffron)', marginBottom: 6 }}>ॐ</div>
+            <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--gold)', textTransform: 'uppercase' }}>
+              Shared Sacred Quote
+            </div>
+            <p
+              style={{
+                fontSize: 18,
+                lineHeight: 1.75,
+                color: 'var(--maroon)',
+                fontWeight: 600,
+                whiteSpace: 'pre-wrap',
+                margin: '14px 0',
+              }}
+            >
+              “{sharedLandingQuote.quote}”
+            </p>
+            <div style={{ fontSize: 13, color: 'var(--muted)', marginBottom: 16 }}>
+              — {sharedLandingQuote.source}
+            </div>
+            <div style={{ display: 'flex', gap: 8, justifyContent: 'center', flexWrap: 'wrap' }}>
+              {sharedLandingQuote.docId && (
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={async () => {
+                    try {
+                      const { viewUrl } = await webApi.getViewUrl(sharedLandingQuote.docId!);
+                      setActiveBook({
+                        id: sharedLandingQuote.docId!,
+                        title: sharedLandingQuote.source,
+                        bookType: 'admin',
+                        pdfUrl: viewUrl,
+                      });
+                      setCurrentPage(sharedLandingQuote.page || 1);
+                      setSharedLandingQuote(null);
+                      window.history.replaceState({}, '', window.location.pathname);
+                      setPage('reader');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Sign in or upgrade to read this Granth');
+                    }
+                  }}
+                >
+                  📖 Read in Granth (Page {sharedLandingQuote.page || 1})
+                </button>
+              )}
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSelectedText(sharedLandingQuote.quote);
+                  setSharedLandingQuote(null);
+                  window.history.replaceState({}, '', window.location.pathname);
+                  setPage('create');
+                }}
+              >
+                🎨 Create Quote Image
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  const copy = sharedLandingQuote;
+                  setSharedLandingQuote(null);
+                  window.history.replaceState({}, '', window.location.pathname);
+                  openShareQuote(copy.quote, copy.source, copy.docId, copy.page);
+                }}
+              >
+                🔗 Share
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setSharedLandingQuote(null);
+                  window.history.replaceState({}, '', window.location.pathname);
+                }}
+              >
+                Close
+              </button>
+            </div>
           </div>
         </div>
       )}

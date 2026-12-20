@@ -73,7 +73,7 @@ interface DevotionalPdfReaderProps {
   theme: ReaderTheme;
   onThemeChange: (theme: ReaderTheme) => void;
   onBookmarkPage: () => void;
-  onSelectTextAction: (text: string, action: 'explain' | 'translate' | 'highlight' | 'copy') => void;
+  onSelectTextAction: (text: string, action: 'explain' | 'translate' | 'highlight' | 'copy' | 'share') => void;
 }
 
 export function DevotionalPdfReader({
@@ -463,6 +463,12 @@ export function DevotionalPdfReader({
             onClick={() => onSelectTextAction(selectedSnippet || pageText, 'copy')}
           >
             📋 Copy
+          </button>
+          <button
+            className="context-pill"
+            onClick={() => onSelectTextAction(selectedSnippet || pageText, 'share')}
+          >
+            🔗 Share Quote
           </button>
           <select
             value={voicePreset}

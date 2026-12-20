@@ -21,6 +21,7 @@ interface QuoteStudioProps {
   imageCredits?: number | null;
   onCreditsUpdated: () => void;
   onRequireAuth: () => void;
+  onShareQuote?: (quoteText: string, source?: string) => void;
 }
 
 export function QuoteStudio({
@@ -28,6 +29,7 @@ export function QuoteStudio({
   imageCredits,
   onCreditsUpdated,
   onRequireAuth,
+  onShareQuote,
 }: QuoteStudioProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [quote, setQuote] = useState(
@@ -199,6 +201,15 @@ export function QuoteStudio({
           <button className="btn" onClick={handleDownload}>
             Download PNG
           </button>
+          {onShareQuote && (
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={() => onShareQuote(quote, source || 'DivyaGranth Quote Studio')}
+            >
+              🔗 Share Quote + Link
+            </button>
+          )}
           {aiImageUrl ? (
             <button className="btn btn-secondary" onClick={() => setAiImageUrl(null)}>
               Use Gradient Theme
