@@ -3,7 +3,7 @@ import path from 'node:path';
 import * as esbuild from 'esbuild';
 
 fs.mkdirSync('dist', { recursive: true });
-for (const file of ['index.html', 'styles.css', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest']) {
+for (const file of ['index.html', 'styles.css', 'robots.txt', 'sitemap.xml', 'manifest.webmanifest', 'ads.txt']) {
   const src = path.join('public', file);
   if (fs.existsSync(src)) {
     fs.copyFileSync(src, path.join('dist', file));
