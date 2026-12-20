@@ -25,6 +25,9 @@ const envSchema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional().default(''),
   GOOGLE_CLIENT_SECRET: z.string().optional().default(''),
   GOOGLE_ANDROID_CLIENT_ID: z.string().optional().default(''),
+  RESEND_API_KEY: z.string().optional().default(''),
+  EMAIL_FROM: z.string().default('DivyaGranth <support@sushilkumar.tech>'),
+  WEB_APP_URL: z.string().default('https://divyagranth.vibears.in'),
 });
 
 const parsed = envSchema.safeParse(process.env);

@@ -1,8 +1,15 @@
 import { Router, Request, Response, NextFunction } from 'express';
+import rateLimit from 'express-rate-limit';
 import { env } from '../../config/env';
 import { authenticate } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
-import { googleLoginSchema, loginSchema, registerSchema } from './auth.schema';
+import {
+  forgotPasswordSchema,
+  googleLoginSchema,
+  loginSchema,
+  registerSchema,
+  resetPasswordSchema,
+} from './auth.schema';
 import {
   deleteUserAccount,
   getReferralSummary,
@@ -11,9 +18,18 @@ import {
   loginWithGoogle,
   logoutUser,
   registerUser,
+  requestPasswordReset,
+  resetPasswordWithToken,
 } from './auth.service';
 
 export const authRouter = Router();
+
+const passwordResetLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  standardHeaders: true,
+  legacyHeaders: false,
+});
 
 authRouter.post(
   '/register',
@@ -58,6 +74,34 @@ authRouter.post(
     try {
       const result = await loginWithGoogle(req.body);
       res.json({ success: true, data: result });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/forgot-password',
+  passwordResetLimiter,
+  validateBody(forgotPasswordSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await requestPasswordReset(req.body.email);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/reset-password',
+  passwordResetLimiter,
+  validateBody(resetPasswordSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await resetPasswordWithToken(req.body.token, req.body.newPassword);
+      res.json({ success: true, data });
     } catch (err) {
       next(err);
     }

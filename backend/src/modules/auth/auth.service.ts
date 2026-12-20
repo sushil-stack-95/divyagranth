@@ -4,6 +4,7 @@ import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
+import { sendPasswordResetEmail } from '../../services/email/resend.service';
 import { AppError, BadRequestError, UnauthorizedError } from '../../utils/errors';
 import { GoogleLoginInput, LoginInput, RegisterInput } from './auth.schema';
 
@@ -509,4 +510,87 @@ export async function deleteUserAccount(userId: string) {
       },
     }),
   ]);
+}
+
+export async function requestPasswordReset(email: string) {
+  const normalizedEmail = email.toLowerCase().trim();
+  const user = await prisma.user.findUnique({
+    where: { email: normalizedEmail },
+    include: { profile: true },
+  });
+
+  if (!user || user.deletedAt || !user.isActive) {
+    return {
+      sent: true,
+      message: 'If an account exists for this email, a password reset link has been sent.',
+    };
+  }
+
+  const rawToken = crypto.randomBytes(32).toString('hex');
+  const tokenHash = hashToken(rawToken);
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+
+  await prisma.$transaction([
+    prisma.passwordResetToken.updateMany({
+      where: { userId: user.id, usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        tokenHash,
+        expiresAt,
+      },
+    }),
+  ]);
+
+  const baseUrl = env.WEB_APP_URL.replace(/\/+$/, '');
+  const resetUrl = `${baseUrl}/?resetToken=${encodeURIComponent(rawToken)}`;
+
+  await sendPasswordResetEmail({
+    to: user.email,
+    fullName: user.profile?.fullName || user.email.split('@')[0],
+    resetUrl,
+    resetToken: rawToken,
+  });
+
+  return {
+    sent: true,
+    message: 'If an account exists for this email, a password reset link has been sent.',
+    ...(env.NODE_ENV === 'test' ||
+    (env.NODE_ENV !== 'production' && user.email.startsWith('test_') && user.email.endsWith('@bhaktiapp.local'))
+      ? { testResetToken: rawToken }
+      : {}),
+  };
+}
+
+export async function resetPasswordWithToken(token: string, newPassword: string) {
+  const tokenHash = hashToken(token.trim());
+  const record = await prisma.passwordResetToken.findUnique({
+    where: { tokenHash },
+    include: { user: true },
+  });
+
+  if (!record || record.usedAt || record.expiresAt <= new Date() || !record.user || record.user.deletedAt) {
+    throw new BadRequestError('Invalid or expired password reset token');
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+
+  await prisma.$transaction([
+    prisma.user.update({
+      where: { id: record.userId },
+      data: { passwordHash },
+    }),
+    prisma.passwordResetToken.update({
+      where: { id: record.id },
+      data: { usedAt: new Date() },
+    }),
+    prisma.userSession.updateMany({
+      where: { userId: record.userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    }),
+  ]);
+
+  return { reset: true, message: 'Password updated successfully. You can now sign in.' };
 }

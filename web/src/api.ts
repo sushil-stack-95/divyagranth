@@ -289,6 +289,18 @@ export const webApi = {
 
   deleteAccount: () => req('/auth/account', { method: 'DELETE' }),
 
+  forgotPassword: (email: string) =>
+    req<{ sent: boolean; message: string }>('/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (payload: { token: string; newPassword: string }) =>
+    req<{ reset: boolean; message: string }>('/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   createSharedQuote: (payload: {
     quote: string;
     source: string;

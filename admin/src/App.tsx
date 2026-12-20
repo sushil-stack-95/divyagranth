@@ -17,6 +17,10 @@ export function App() {
   const [tab, setTab] = useState<Tab>('dashboard');
   const [email, setEmail] = useState('admin@bhaktiapp.local');
   const [password, setPassword] = useState('');
+  const [loginMode, setLoginMode] = useState<'login' | 'forgot' | 'reset'>('login');
+  const [resetTokenInput, setResetTokenInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [loginInfo, setLoginInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -276,28 +280,136 @@ export function App() {
   if (!user) {
     return (
       <div className="login-wrap" style={{ gap: 20, flexWrap: 'wrap', padding: 16 }}>
-        <form className="card login-card" onSubmit={handleLogin}>
-          <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Bhakti Admin Portal</h2>
-          {error && <div className="error-banner">{error}</div>}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-            <label>
-              Admin Email
-              <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </label>
-            <label>
-              Password
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </label>
-            <button className="btn" type="submit" disabled={loading}>
-              {loading ? 'Signing in...' : 'Sign In'}
-            </button>
-          </div>
-        </form>
+        {loginMode === 'forgot' ? (
+          <form
+            className="card login-card"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setLoginInfo(null);
+              setLoading(true);
+              try {
+                const res = await api.forgotPassword(email);
+                setLoginInfo(res.message);
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to send reset link');
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Admin Forgot Password</h2>
+            {error && <div className="error-banner">{error}</div>}
+            {loginInfo && (
+              <div style={{ background: '#dcfce7', color: '#166534', padding: '10px 12px', borderRadius: 8, marginBottom: 12, fontSize: 13 }}>
+                {loginInfo}
+              </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label>
+                Admin Email
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </label>
+              <button className="btn" type="submit" disabled={loading}>
+                {loading ? 'Sending...' : 'Send Reset Link'}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setLoginMode('reset')}>
+                Have a Reset Token?
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setLoginMode('login')}>
+                Back to Login
+              </button>
+            </div>
+          </form>
+        ) : loginMode === 'reset' ? (
+          <form
+            className="card login-card"
+            onSubmit={async (e) => {
+              e.preventDefault();
+              setError(null);
+              setLoginInfo(null);
+              setLoading(true);
+              try {
+                const res = await api.resetPassword({
+                  token: resetTokenInput.trim(),
+                  newPassword: newPasswordInput,
+                });
+                setLoginInfo(res.message);
+                setResetTokenInput('');
+                setNewPasswordInput('');
+                setLoginMode('login');
+              } catch (err) {
+                setError(err instanceof Error ? err.message : 'Failed to reset password');
+              } finally {
+                setLoading(false);
+              }
+            }}
+          >
+            <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Admin Reset Password</h2>
+            {error && <div className="error-banner">{error}</div>}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <label>
+                Reset Token
+                <input value={resetTokenInput} onChange={(e) => setResetTokenInput(e.target.value)} required />
+              </label>
+              <label>
+                New Password (min 8 chars)
+                <input
+                  type="password"
+                  value={newPasswordInput}
+                  onChange={(e) => setNewPasswordInput(e.target.value)}
+                  minLength={8}
+                  required
+                />
+              </label>
+              <button className="btn" type="submit" disabled={loading}>
+                {loading ? 'Updating...' : 'Update Password'}
+              </button>
+              <button type="button" className="btn btn-secondary" onClick={() => setLoginMode('login')}>
+                Back to Login
+              </button>
+            </div>
+          </form>
+        ) : (
+          <form className="card login-card" onSubmit={handleLogin}>
+            <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Bhakti Admin Portal</h2>
+            {error && <div className="error-banner">{error}</div>}
+            {loginInfo && (
+              <div style={{ background: '#dcfce7', color: '#166534', padding: '10px 12px', borderRadius: 8, marginBottom: 12, fontSize: 13 }}>
+                {loginInfo}
+              </div>
+            )}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <label>
+                Admin Email
+                <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
+              </label>
+              <label>
+                Password
+                <input
+                  type="password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+              </label>
+              <button className="btn" type="submit" disabled={loading}>
+                {loading ? 'Signing in...' : 'Sign In'}
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setError(null);
+                  setLoginInfo(null);
+                  setLoginMode('forgot');
+                }}
+              >
+                Forgot / Reset Password?
+              </button>
+            </div>
+          </form>
+        )}
 
         <div className="card login-card" style={{ borderLeft: '4px solid #E58A24', background: '#FFF9EF' }}>
           <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>📋 Admin & Demo Login Notes</h3>

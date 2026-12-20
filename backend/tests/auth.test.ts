@@ -57,4 +57,24 @@ describe('Health & Auth API (Phase 1)', () => {
     const res = await request(app).get('/api/v1/auth/profile');
     assert.equal(res.status, 401);
   });
+
+  it('supports forgot-password and reset-password flow', async () => {
+    const forgotRes = await request(app)
+      .post('/api/v1/auth/forgot-password')
+      .send({ email: testEmail });
+    assert.equal(forgotRes.status, 200);
+    const resetToken = forgotRes.body.data.testResetToken;
+    assert.ok(resetToken);
+
+    const resetRes = await request(app)
+      .post('/api/v1/auth/reset-password')
+      .send({ token: resetToken, newPassword: 'NewPassword@123' });
+    assert.equal(resetRes.status, 200);
+
+    const loginNewRes = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: testEmail, password: 'NewPassword@123' });
+    assert.equal(loginNewRes.status, 200);
+    assert.ok(loginNewRes.body.data.accessToken);
+  });
 });

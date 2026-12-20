@@ -98,6 +98,10 @@ export function App() {
     return !localStorage.getItem('bhakti_welcome_seen') && !getWebToken();
   });
   const [isRegister, setIsRegister] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register' | 'forgot' | 'reset'>('login');
+  const [resetTokenInput, setResetTokenInput] = useState('');
+  const [newPasswordInput, setNewPasswordInput] = useState('');
+  const [authInfoMsg, setAuthInfoMsg] = useState<string | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -133,6 +137,14 @@ export function App() {
       setReferralCodeInput(refParam.toUpperCase());
       setIsRegister(true);
       setAuthModalOpen(true);
+    }
+
+    const resetParam = params.get('resetToken');
+    if (resetParam && resetParam.trim()) {
+      setResetTokenInput(resetParam.trim());
+      setAuthMode('reset');
+      setAuthModalOpen(true);
+      setWelcomeOfferOpen(false);
     }
 
     if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
@@ -1696,60 +1708,203 @@ export function App() {
           <div className="modal-card" style={{ maxWidth: 740 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ margin: 0, color: 'var(--maroon)' }}>
-                {isRegister ? t.registerTitle : t.signInTitle}
+                {authMode === 'forgot'
+                  ? 'Forgot Password'
+                  : authMode === 'reset'
+                    ? 'Reset Password'
+                    : isRegister
+                      ? t.registerTitle
+                      : t.signInTitle}
               </h2>
               <button className="btn btn-secondary" onClick={() => setAuthModalOpen(false)}>
                 ✕
               </button>
             </div>
             {error && <div className="error">{error}</div>}
+            {authInfoMsg && (
+              <div style={{ background: '#dcfce7', color: '#166534', padding: '10px 12px', borderRadius: 8, marginBottom: 10, fontSize: 13 }}>
+                {authInfoMsg}
+              </div>
+            )}
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, alignItems: 'start' }}>
-              <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                {isRegister && (
-                  <>
-                    <input
-                      placeholder={t.fullNamePlaceholder}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      required
-                    />
-                    <input
-                      placeholder="Referral Code (Optional - get +10 AI credits)"
-                      value={referralCodeInput}
-                      onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
-                    />
-                  </>
-                )}
-                <input
-                  type="email"
-                  placeholder={t.emailPlaceholder}
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-                <input
-                  type="password"
-                  placeholder={t.passwordPlaceholder}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  required
-                />
-                <button className="btn" type="submit">
-                  {isRegister ? t.registerBtn : t.signInBtn}
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  onClick={() => setIsRegister((r) => !r)}
+              {authMode === 'forgot' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setError(null);
+                    setAuthInfoMsg(null);
+                    try {
+                      const res = await webApi.forgotPassword(email);
+                      setAuthInfoMsg(res.message);
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to send reset email');
+                    }
+                  }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
                 >
-                  {isRegister ? t.switchToLogin : t.switchToRegister}
-                </button>
-                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
-                <GoogleSignInButton
-                  onCredential={handleGoogleCredential}
-                  onError={(msg) => setError(msg)}
-                />
-              </form>
+                  <p style={{ fontSize: 13, color: 'var(--muted)', margin: 0 }}>
+                    Enter your registered email and we will send a password reset link via Resend.
+                  </p>
+                  <input
+                    type="email"
+                    placeholder={t.emailPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <button className="btn" type="submit">
+                    Send Reset Link
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setError(null);
+                      setAuthInfoMsg(null);
+                      setAuthMode('reset');
+                    }}
+                  >
+                    Have a reset token? Enter it
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setError(null);
+                      setAuthInfoMsg(null);
+                      setAuthMode('login');
+                    }}
+                  >
+                    Back to Sign In
+                  </button>
+                </form>
+              ) : authMode === 'reset' ? (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    setError(null);
+                    setAuthInfoMsg(null);
+                    try {
+                      const res = await webApi.resetPassword({
+                        token: resetTokenInput.trim(),
+                        newPassword: newPasswordInput,
+                      });
+                      setAuthInfoMsg(res.message);
+                      setResetTokenInput('');
+                      setNewPasswordInput('');
+                      setAuthMode('login');
+                      setIsRegister(false);
+                      window.history.replaceState({}, '', '/');
+                    } catch (err) {
+                      setError(err instanceof Error ? err.message : 'Failed to reset password');
+                    }
+                  }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
+                >
+                  <input
+                    placeholder="Paste Reset Token from email"
+                    value={resetTokenInput}
+                    onChange={(e) => setResetTokenInput(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="password"
+                    placeholder="New Password (min 8 chars)"
+                    value={newPasswordInput}
+                    onChange={(e) => setNewPasswordInput(e.target.value)}
+                    minLength={8}
+                    required
+                  />
+                  <button className="btn" type="submit">
+                    Update Password
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setError(null);
+                      setAuthInfoMsg(null);
+                      setAuthMode('login');
+                    }}
+                  >
+                    Back to Sign In
+                  </button>
+                </form>
+              ) : (
+                <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {isRegister && (
+                    <>
+                      <input
+                        placeholder={t.fullNamePlaceholder}
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        required
+                      />
+                      <input
+                        placeholder="Referral Code (Optional - get +10 AI credits)"
+                        value={referralCodeInput}
+                        onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                      />
+                    </>
+                  )}
+                  <input
+                    type="email"
+                    placeholder={t.emailPlaceholder}
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    required
+                  />
+                  <input
+                    type="password"
+                    placeholder={t.passwordPlaceholder}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                  />
+                  {!isRegister && (
+                    <div style={{ textAlign: 'right', marginTop: -6 }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setError(null);
+                          setAuthInfoMsg(null);
+                          setAuthMode('forgot');
+                        }}
+                        style={{
+                          background: 'none',
+                          border: 'none',
+                          color: 'var(--maroon)',
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          padding: 0,
+                          textDecoration: 'underline',
+                        }}
+                      >
+                        Forgot password?
+                      </button>
+                    </div>
+                  )}
+                  <button className="btn" type="submit">
+                    {isRegister ? t.registerBtn : t.signInBtn}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => {
+                      setIsRegister((r) => !r);
+                      setAuthMode((m) => (m === 'register' ? 'login' : 'register'));
+                    }}
+                  >
+                    {isRegister ? t.switchToLogin : t.switchToRegister}
+                  </button>
+                  <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
+                  <GoogleSignInButton
+                    onCredential={handleGoogleCredential}
+                    onError={(msg) => setError(msg)}
+                  />
+                </form>
+              )}
 
               <div style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)', background: 'rgba(255, 249, 239, 0.85)' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)', marginBottom: 8 }}>
