@@ -11,6 +11,7 @@ import {
   setWebToken,
   webApi,
 } from './api';
+import { AdBanner } from './components/AdBanner';
 import { BhajanPlayer } from './components/BhajanPlayer';
 import { DevotionalPdfReader, ReaderTheme } from './components/DevotionalPdfReader';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
@@ -55,6 +56,7 @@ export function App() {
     fullName: string;
     credits: { explanationCredits: number; imageCredits: number } | null;
   } | null>(null);
+  const [isPremium, setIsPremium] = useState(false);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
@@ -191,7 +193,10 @@ export function App() {
         .getProfile()
         .then((p) => {
           setUser(p);
-          return webApi.getReferrals().then(setReferralSummary);
+          return Promise.all([
+            webApi.getReferrals().then(setReferralSummary),
+            webApi.getSubscriptionStatus().then((s) => setIsPremium(s.isPremium)).catch(() => {}),
+          ]);
         })
         .catch(() => setWebToken(null));
     }
@@ -868,6 +873,7 @@ export function App() {
                 ))}
               </div>
             )}
+            <AdBanner isPremium={isPremium} />
           </>
         )}
 
@@ -936,6 +942,7 @@ export function App() {
                 ))}
               </div>
             )}
+            <AdBanner isPremium={isPremium} />
           </>
         )}
 
@@ -967,9 +974,19 @@ export function App() {
           />
         )}
 
-        {page === 'bhajan' && <BhajanPlayer onRequireAuth={() => setAuthModalOpen(true)} />}
+        {page === 'bhajan' && (
+          <>
+            <BhajanPlayer onRequireAuth={() => setAuthModalOpen(true)} />
+            <AdBanner isPremium={isPremium} />
+          </>
+        )}
 
-        {page === 'tracker' && <LearningTracker onRequireAuth={() => setAuthModalOpen(true)} />}
+        {page === 'tracker' && (
+          <>
+            <LearningTracker onRequireAuth={() => setAuthModalOpen(true)} />
+            <AdBanner isPremium={isPremium} />
+          </>
+        )}
 
         {page === 'notes' && (
           <div className="card">
