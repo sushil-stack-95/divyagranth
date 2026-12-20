@@ -34,6 +34,7 @@ type Page =
   | 'tracker'
   | 'notes'
   | 'premium'
+  | 'admin'
   | 'reader'
   | 'profile';
 
@@ -134,6 +135,11 @@ export function App() {
       setAuthModalOpen(true);
     }
 
+    if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
+      setPage('admin');
+      setWelcomeOfferOpen(false);
+    }
+
     const pathMatch = window.location.pathname.match(/^\/q\/([A-Za-z0-9]+)\/?$/);
     const shortCodeParam = pathMatch?.[1] || params.get('q')?.trim();
     if (shortCodeParam) {
@@ -188,6 +194,7 @@ export function App() {
       tracker: 'Sadhana & Reading Streak Tracker | DivyaGranth',
       notes: 'My Saved & Voice Reading Notes | DivyaGranth',
       premium: 'DivyaGranth Premium Plans – AI Explanations & Sacred Library',
+      admin: 'Admin Portal & Demo Login | DivyaGranth',
       reader: activeBook ? `${activeBook.title} (Page ${currentPage}) | DivyaGranth` : 'PDF Reader | DivyaGranth',
       profile: 'Profile & Referral Credits | DivyaGranth',
     };
@@ -705,6 +712,9 @@ export function App() {
           <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => setPage('premium')}>
             Premium
           </button>
+          <button className={`nav-pill ${page === 'admin' ? 'active' : ''}`} onClick={() => setPage('admin')}>
+            Admin
+          </button>
           {activeBook && (
             <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => setPage('reader')}>
               {t.navReader}
@@ -1095,6 +1105,139 @@ export function App() {
             }}
           />
         )}
+
+        {page === 'admin' && (() => {
+          const adminPortalUrl =
+            window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+              ? 'http://localhost:3002'
+              : 'https://admin.divyagranth.vibears.in';
+          return (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, alignItems: 'start' }}>
+              <div className="card">
+                <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>🛡️ Admin Section & Login</h2>
+                <p style={{ color: 'var(--muted)', fontSize: 14, lineHeight: 1.6 }}>
+                  Manage Devotional PDFs, Categories, Daily Shlokas, Upcoming Festivals, User Plans, and Analytics from the dedicated DivyaGranth Admin Portal.
+                </p>
+
+                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
+                  <a
+                    className="btn"
+                    href={adminPortalUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ textDecoration: 'none' }}
+                  >
+                    Open Full Admin Panel ↗
+                  </a>
+                  {!user && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      onClick={() => {
+                        setIsRegister(false);
+                        setAuthModalOpen(true);
+                      }}
+                    >
+                      Sign In Here
+                    </button>
+                  )}
+                </div>
+
+                {!user ? (
+                  <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <h4 style={{ margin: '4px 0' }}>Quick Sign In (User or Admin)</h4>
+                    <input
+                      type="email"
+                      placeholder="Email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                    />
+                    <input
+                      type="password"
+                      placeholder="Password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      required
+                    />
+                    <button className="btn" type="submit">
+                      {t.signInBtn}
+                    </button>
+                  </form>
+                ) : (
+                  <div style={{ padding: 12, borderRadius: 10, background: 'rgba(229, 138, 36, 0.1)', border: '1px solid var(--border)' }}>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)' }}>
+                      Signed in as: {user.fullName} ({user.email})
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                      Use the &ldquo;Open Full Admin Panel&rdquo; button above to manage PDFs, Festivals, and User Plans.
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="card" style={{ borderLeft: '4px solid var(--saffron)', background: 'rgba(255, 249, 239, 0.9)' }}>
+                <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>📋 Demo & Admin Login Notes</h3>
+                <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>
+                  Use these credentials to test the User App or Admin Portal:
+                </p>
+
+                <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border)', background: '#fff', marginBottom: 12 }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)', textTransform: 'uppercase' }}>
+                    Demo User Account
+                  </div>
+                  <div style={{ fontSize: 13, marginTop: 4 }}>
+                    <strong>Email:</strong> <code>demo@bhaktiapp.local</code>
+                  </div>
+                  <div style={{ fontSize: 13, marginTop: 2 }}>
+                    <strong>Password:</strong> <code>Demo@123456</code>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ marginTop: 8, padding: '5px 10px', fontSize: 12 }}
+                    onClick={() => {
+                      setIsRegister(false);
+                      setEmail('demo@bhaktiapp.local');
+                      setPassword('Demo@123456');
+                      showToast('Demo User credentials filled!');
+                    }}
+                  >
+                    Fill Demo User
+                  </button>
+                </div>
+
+                <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border)', background: '#fff' }}>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--maroon)', textTransform: 'uppercase' }}>
+                    Super Admin Account
+                  </div>
+                  <div style={{ fontSize: 13, marginTop: 4 }}>
+                    <strong>Email:</strong> <code>admin@bhaktiapp.local</code>
+                  </div>
+                  <div style={{ fontSize: 13, marginTop: 2 }}>
+                    <strong>Password:</strong> <code>Admin@123456</code>
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
+                    Admin URL: <a href={adminPortalUrl} target="_blank" rel="noopener noreferrer">{adminPortalUrl}</a>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ marginTop: 8, padding: '5px 10px', fontSize: 12 }}
+                    onClick={() => {
+                      setIsRegister(false);
+                      setEmail('admin@bhaktiapp.local');
+                      setPassword('Admin@123456');
+                      showToast('Admin credentials filled!');
+                    }}
+                  >
+                    Fill Admin Login
+                  </button>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {page === 'reader' && activeBook && (
           <>
@@ -1550,7 +1693,7 @@ export function App() {
 
       {authModalOpen && (
         <div className="modal-backdrop" onClick={() => setAuthModalOpen(false)}>
-          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="modal-card" style={{ maxWidth: 740 }} onClick={(e) => e.stopPropagation()}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <h2 style={{ margin: 0, color: 'var(--maroon)' }}>
                 {isRegister ? t.registerTitle : t.signInTitle}
@@ -1560,52 +1703,107 @@ export function App() {
               </button>
             </div>
             {error && <div className="error">{error}</div>}
-            <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-              {isRegister && (
-                <>
-                  <input
-                    placeholder={t.fullNamePlaceholder}
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                    required
-                  />
-                  <input
-                    placeholder="Referral Code (Optional - get +10 AI credits)"
-                    value={referralCodeInput}
-                    onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
-                  />
-                </>
-              )}
-              <input
-                type="email"
-                placeholder={t.emailPlaceholder}
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-              <input
-                type="password"
-                placeholder={t.passwordPlaceholder}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-              <button className="btn" type="submit">
-                {isRegister ? t.registerBtn : t.signInBtn}
-              </button>
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={() => setIsRegister((r) => !r)}
-              >
-                {isRegister ? t.switchToLogin : t.switchToRegister}
-              </button>
-              <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
-              <GoogleSignInButton
-                onCredential={handleGoogleCredential}
-                onError={(msg) => setError(msg)}
-              />
-            </form>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 18, alignItems: 'start' }}>
+              <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {isRegister && (
+                  <>
+                    <input
+                      placeholder={t.fullNamePlaceholder}
+                      value={fullName}
+                      onChange={(e) => setFullName(e.target.value)}
+                      required
+                    />
+                    <input
+                      placeholder="Referral Code (Optional - get +10 AI credits)"
+                      value={referralCodeInput}
+                      onChange={(e) => setReferralCodeInput(e.target.value.toUpperCase())}
+                    />
+                  </>
+                )}
+                <input
+                  type="email"
+                  placeholder={t.emailPlaceholder}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+                <input
+                  type="password"
+                  placeholder={t.passwordPlaceholder}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  required
+                />
+                <button className="btn" type="submit">
+                  {isRegister ? t.registerBtn : t.signInBtn}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  onClick={() => setIsRegister((r) => !r)}
+                >
+                  {isRegister ? t.switchToLogin : t.switchToRegister}
+                </button>
+                <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--muted)' }}>or</div>
+                <GoogleSignInButton
+                  onCredential={handleGoogleCredential}
+                  onError={(msg) => setError(msg)}
+                />
+              </form>
+
+              <div style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)', background: 'rgba(255, 249, 239, 0.85)' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)', marginBottom: 8 }}>
+                  📋 Demo & Admin Login Notes
+                </div>
+                <div style={{ fontSize: 12, marginBottom: 10, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid var(--border)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--saffron)' }}>Demo User</div>
+                  <div>Email: <code>demo@bhaktiapp.local</code></div>
+                  <div>Pass: <code>Demo@123456</code></div>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    style={{ marginTop: 6, padding: '4px 8px', fontSize: 11 }}
+                    onClick={() => {
+                      setIsRegister(false);
+                      setEmail('demo@bhaktiapp.local');
+                      setPassword('Demo@123456');
+                    }}
+                  >
+                    Fill Demo Login
+                  </button>
+                </div>
+                <div style={{ fontSize: 12, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid var(--border)' }}>
+                  <div style={{ fontWeight: 700, color: 'var(--maroon)' }}>Super Admin</div>
+                  <div>Email: <code>admin@bhaktiapp.local</code></div>
+                  <div>Pass: <code>Admin@123456</code></div>
+                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '4px 8px', fontSize: 11 }}
+                      onClick={() => {
+                        setIsRegister(false);
+                        setEmail('admin@bhaktiapp.local');
+                        setPassword('Admin@123456');
+                      }}
+                    >
+                      Fill Admin
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      style={{ padding: '4px 8px', fontSize: 11 }}
+                      onClick={() => {
+                        setAuthModalOpen(false);
+                        setPage('admin');
+                      }}
+                    >
+                      Open Admin Section
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}

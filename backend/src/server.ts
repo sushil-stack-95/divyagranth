@@ -1,7 +1,7 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
-import { ensureUpcomingFestivalsSeeded } from './modules/content/content.service';
+import { ensureDemoUserSeeded, ensureUpcomingFestivalsSeeded } from './modules/content/content.service';
 
 const app = createApp();
 
@@ -9,6 +9,9 @@ const server = app.listen(env.PORT, () => {
   console.log(`Bhakti Backend listening on http://localhost:${env.PORT}`);
   void ensureUpcomingFestivalsSeeded().catch((err) => {
     console.error('Failed to auto-seed 2027 festivals:', err);
+  });
+  void ensureDemoUserSeeded().catch((err) => {
+    console.error('Failed to auto-seed demo user:', err);
   });
 });
 

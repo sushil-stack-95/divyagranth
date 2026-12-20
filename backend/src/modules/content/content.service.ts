@@ -1,3 +1,4 @@
+import bcrypt from 'bcryptjs';
 import { prisma } from '../../config/prisma';
 
 export async function getHomeDailyContent() {
@@ -172,4 +173,37 @@ export async function ensureUpcomingFestivalsSeeded(): Promise<void> {
       });
     }
   }
+}
+
+export async function ensureDemoUserSeeded(): Promise<void> {
+  const demoEmail = 'demo@bhaktiapp.local';
+  const existing = await prisma.user.findUnique({ where: { email: demoEmail } });
+  if (existing) return;
+
+  const passwordHash = await bcrypt.hash('Demo@123456', 12);
+  const nextMonth = new Date();
+  nextMonth.setMonth(nextMonth.getMonth() + 1);
+
+  await prisma.user.create({
+    data: {
+      email: demoEmail,
+      passwordHash,
+      profile: {
+        create: {
+          fullName: 'Demo Devotee',
+          preferredLanguage: 'hi',
+        },
+      },
+      roles: {
+        create: [{ role: 'USER' }],
+      },
+      aiCreditWallet: {
+        create: {
+          explanationCredits: 25,
+          imageCredits: 5,
+          resetAt: nextMonth,
+        },
+      },
+    },
+  });
 }

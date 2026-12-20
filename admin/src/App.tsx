@@ -275,7 +275,7 @@ export function App() {
 
   if (!user) {
     return (
-      <div className="login-wrap">
+      <div className="login-wrap" style={{ gap: 20, flexWrap: 'wrap', padding: 16 }}>
         <form className="card login-card" onSubmit={handleLogin}>
           <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Bhakti Admin Portal</h2>
           {error && <div className="error-banner">{error}</div>}
@@ -298,6 +298,34 @@ export function App() {
             </button>
           </div>
         </form>
+
+        <div className="card login-card" style={{ borderLeft: '4px solid #E58A24', background: '#FFF9EF' }}>
+          <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>📋 Admin & Demo Login Notes</h3>
+          <div style={{ fontSize: 13, marginBottom: 12, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid #e5d8c5' }}>
+            <div style={{ fontWeight: 700, color: 'var(--maroon)' }}>Super Admin Login</div>
+            <div style={{ marginTop: 4 }}>Email: <code>admin@bhaktiapp.local</code></div>
+            <div>Password: <code>Admin@123456</code></div>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ marginTop: 8, padding: '5px 10px', fontSize: 12 }}
+              onClick={() => {
+                setEmail('admin@bhaktiapp.local');
+                setPassword('Admin@123456');
+              }}
+            >
+              Fill Admin Credentials
+            </button>
+          </div>
+          <div style={{ fontSize: 13, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid #e5d8c5' }}>
+            <div style={{ fontWeight: 700, color: '#E58A24' }}>Demo User (Main Website)</div>
+            <div style={{ marginTop: 4 }}>Email: <code>demo@bhaktiapp.local</code></div>
+            <div>Password: <code>Demo@123456</code></div>
+            <div style={{ marginTop: 6, fontSize: 12 }}>
+              Website: <a href="https://divyagranth.vibears.in" target="_blank" rel="noopener noreferrer">divyagranth.vibears.in</a>
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
