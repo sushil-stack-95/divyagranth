@@ -193,6 +193,7 @@ export const webApi = {
       id: string;
       email: string;
       fullName: string;
+      roles?: string[];
       referralCode?: string | null;
       credits: { explanationCredits: number; imageCredits: number } | null;
     }>('/auth/profile'),

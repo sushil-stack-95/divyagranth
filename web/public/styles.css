@@ -21,13 +21,18 @@ body {
 }
 
 .topbar {
-  background: var(--maroon);
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  background: linear-gradient(135deg, #5a1e24 0%, #722c32 55%, #30251f 100%);
   color: var(--cream);
-  padding: 14px 24px;
+  padding: 10px 22px;
+  border-bottom: 2px solid var(--gold);
+  box-shadow: 0 6px 20px rgba(48, 37, 31, 0.22);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   flex-wrap: wrap;
 }
 
@@ -39,19 +44,25 @@ body {
 
 .nav-links {
   display: flex;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
+  align-items: center;
 }
 
 .nav-pill {
-  background: transparent;
+  background: rgba(255, 249, 239, 0.06);
   color: var(--cream);
-  border: 1px solid rgba(255, 249, 239, 0.25);
+  border: 1px solid rgba(255, 249, 239, 0.22);
   border-radius: 999px;
-  padding: 7px 14px;
+  padding: 6px 12px;
   cursor: pointer;
   font-weight: 600;
-  font-size: 13px;
+  font-size: 12.5px;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.nav-pill:hover {
+  background: rgba(255, 249, 239, 0.16);
 }
 
 .nav-pill.active {

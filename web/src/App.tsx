@@ -56,9 +56,11 @@ export function App() {
 
   const [page, setPage] = useState<Page>('home');
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [user, setUser] = useState<{
     email: string;
     fullName: string;
+    roles?: string[];
     credits: { explanationCredits: number; imageCredits: number } | null;
   } | null>(null);
   const [isPremium, setIsPremium] = useState(false);
@@ -705,13 +707,14 @@ export function App() {
 
   return (
     <div className={darkReader && page === 'reader' ? 'reader-dark' : ''}>
-      <header className="topbar" style={{ background: 'linear-gradient(135deg, #5A1E24 0%, #722C32 55%, #30251F 100%)', borderBottom: '2px solid #C79A42' }}>
+      <header className="topbar">
         <div
           className="brand"
           style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
           onClick={() => {
             setPage('home');
             setMoreMenuOpen(false);
+            setProfileMenuOpen(false);
           }}
         >
           <span>{t.brand}</span>
@@ -730,34 +733,37 @@ export function App() {
             AI × JYOTISH 3D
           </span>
         </div>
-        <nav className="nav-links" style={{ alignItems: 'center', position: 'relative' }}>
-          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => { setPage('home'); setMoreMenuOpen(false); }}>
+        <nav className="nav-links" style={{ position: 'relative' }}>
+          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => { setPage('home'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
             {t.navHome}
           </button>
-          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => { setPage('granth'); setMoreMenuOpen(false); }}>
+          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => { setPage('granth'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
             {t.navGranth}
           </button>
-          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => { setPage('jyotish'); setMoreMenuOpen(false); }}>
+          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => { setPage('jyotish'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
             🔮 Jyotish &amp; 3D
           </button>
-          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => { setPage('create'); setMoreMenuOpen(false); }}>
+          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => { setPage('create'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
             Quote Studio
           </button>
-          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => { setPage('bhajan'); setMoreMenuOpen(false); }}>
-            Bhajan &amp; Aarti
+          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => { setPage('bhajan'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+            Bhajan
           </button>
-          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => { setPage('premium'); setMoreMenuOpen(false); }}>
+          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => { setPage('premium'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
             Premium
           </button>
           {activeBook && (
-            <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => { setPage('reader'); setMoreMenuOpen(false); }}>
+            <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => { setPage('reader'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
               {t.navReader}
             </button>
           )}
           <div style={{ position: 'relative' }}>
             <button
               className={`nav-pill ${['personal', 'tracker', 'notes', 'admin'].includes(page) ? 'active' : ''}`}
-              onClick={() => setMoreMenuOpen((o) => !o)}
+              onClick={() => {
+                setProfileMenuOpen(false);
+                setMoreMenuOpen((o) => !o);
+              }}
             >
               More ▾
             </button>
@@ -767,7 +773,7 @@ export function App() {
                   position: 'absolute',
                   right: 0,
                   top: 'calc(100% + 8px)',
-                  minWidth: 190,
+                  minWidth: 195,
                   background: '#FFF9EF',
                   border: '1px solid #C79A42',
                   borderRadius: 12,
@@ -818,12 +824,168 @@ export function App() {
               </div>
             )}
           </div>
-          <button
-            className={`nav-pill ${page === 'profile' ? 'active' : ''}`}
-            onClick={() => { setMoreMenuOpen(false); if (user) setPage('profile'); else setAuthModalOpen(true); }}
-          >
-            {user ? user.fullName : t.navSignIn}
-          </button>
+
+          {user ? (
+            <div style={{ position: 'relative' }}>
+              {(() => {
+                const isAdminRole = Boolean(user.roles?.some((r) => r !== 'USER'));
+                const initial = (user.fullName || user.email || 'U').slice(0, 1).toUpperCase();
+                return (
+                  <>
+                    <button
+                      type="button"
+                      className={`nav-pill ${page === 'profile' ? 'active' : ''}`}
+                      onClick={() => {
+                        setMoreMenuOpen(false);
+                        setProfileMenuOpen((o) => !o);
+                      }}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 7,
+                        padding: '4px 10px 4px 5px',
+                        background: 'rgba(229, 138, 36, 0.28)',
+                        borderColor: '#FFD68A',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 24,
+                          height: 24,
+                          borderRadius: '50%',
+                          background: '#E58A24',
+                          color: '#fff',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          fontWeight: 700,
+                          fontSize: 12,
+                        }}
+                      >
+                        {initial}
+                      </span>
+                      <span>{user.fullName.split(' ')[0]}</span>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          padding: '1px 6px',
+                          borderRadius: 999,
+                          background: isAdminRole ? '#722C32' : 'rgba(255,255,255,0.2)',
+                          color: '#FFD68A',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {isAdminRole ? 'Admin' : 'User'}
+                      </span>
+                      <span style={{ fontSize: 10 }}>▾</span>
+                    </button>
+
+                    {profileMenuOpen && (
+                      <div
+                        style={{
+                          position: 'absolute',
+                          right: 0,
+                          top: 'calc(100% + 8px)',
+                          width: 260,
+                          background: '#FFF9EF',
+                          color: '#30251F',
+                          border: '1px solid #C79A42',
+                          borderRadius: 14,
+                          boxShadow: '0 16px 38px rgba(48, 37, 31, 0.28)',
+                          padding: 12,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 6,
+                          zIndex: 1250,
+                        }}
+                      >
+                        <div style={{ paddingBottom: 8, borderBottom: '1px solid #EADCC8' }}>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
+                            <strong style={{ color: '#722C32', fontSize: 14 }}>{user.fullName}</strong>
+                            <span
+                              style={{
+                                fontSize: 10,
+                                fontWeight: 700,
+                                padding: '2px 8px',
+                                borderRadius: 999,
+                                background: isAdminRole ? '#722C32' : '#FEF3C7',
+                                color: isAdminRole ? '#FFF9EF' : '#92400E',
+                              }}
+                            >
+                              {isAdminRole ? '🛡️ Admin' : '🙏 Normal User'}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11.5, color: '#78695E', marginTop: 2 }}>{user.email}</div>
+                          {user.credits && (
+                            <div style={{ fontSize: 12, fontWeight: 700, color: '#E58A24', marginTop: 4 }}>
+                              ✨ {user.credits.explanationCredits} AI Credits
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ textAlign: 'left', fontSize: 12.5, padding: '6px 10px' }}
+                          onClick={() => { setPage('profile'); setProfileMenuOpen(false); }}
+                        >
+                          👤 Profile &amp; Credit Tracker
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ textAlign: 'left', fontSize: 12.5, padding: '6px 10px' }}
+                          onClick={() => { setPage('notes'); setProfileMenuOpen(false); void loadAllNotes(); }}
+                        >
+                          📝 My Notes
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ textAlign: 'left', fontSize: 12.5, padding: '6px 10px' }}
+                          onClick={() => { setPage('premium'); setProfileMenuOpen(false); }}
+                        >
+                          💎 Plans &amp; Credits
+                        </button>
+                        {isAdminRole && (
+                          <button
+                            type="button"
+                            className="btn btn-secondary"
+                            style={{ textAlign: 'left', fontSize: 12.5, padding: '6px 10px' }}
+                            onClick={() => { setPage('admin'); setProfileMenuOpen(false); }}
+                          >
+                            🛡️ Admin Section
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          className="btn btn-secondary"
+                          style={{ textAlign: 'left', fontSize: 12.5, padding: '6px 10px', color: '#b91c1c' }}
+                          onClick={() => {
+                            setWebToken(null);
+                            setUser(null);
+                            setIsPremium(false);
+                            setCreditTracker(null);
+                            setProfileMenuOpen(false);
+                            setPage('home');
+                          }}
+                        >
+                          🚪 {t.signOutBtn}
+                        </button>
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          ) : (
+            <button
+              className={`nav-pill ${page === 'profile' ? 'active' : ''}`}
+              onClick={() => { setMoreMenuOpen(false); setAuthModalOpen(true); }}
+            >
+              {t.navSignIn}
+            </button>
+          )}
           <select
             aria-label={t.preferredLangLabel}
             value={appLang}
@@ -1649,8 +1811,13 @@ export function App() {
 
             {user ? (
               <>
-                <h2 style={{ marginTop: 0 }}>{user.fullName}</h2>
-                <p>{user.email}</p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  <h2 style={{ margin: 0 }}>{user.fullName}</h2>
+                  <span className="badge">
+                    {user.roles?.some((r) => r !== 'USER') ? '🛡️ Admin' : '🙏 Normal User'}
+                  </span>
+                </div>
+                <p style={{ marginTop: 6 }}>{user.email}</p>
                 {user.credits && (
                   <p>
                     AI Credits: <strong>{user.credits.explanationCredits}</strong> credits •{' '}
