@@ -32,6 +32,7 @@ const OFFER_META: Record<
   MONTHLY: { originalPrice: 149, badge: 'WELCOME OFFER • 34% OFF', savingsText: 'Save ₹50' },
   QUARTERLY: { originalPrice: 399, badge: 'MOST POPULAR • 38% OFF', savingsText: 'Save ₹150' },
   YEARLY: { originalPrice: 999, badge: 'BEST VALUE • 30% OFF', savingsText: 'Save ₹300' },
+  UNLIMITED_MONTHLY: { originalPrice: 499, badge: 'NO LIMIT • UNLIMITED CREDITS', savingsText: 'Save ₹200' },
 };
 
 export function PremiumPlans({
@@ -163,7 +164,7 @@ export function PremiumPlans({
               className="card"
               key={p.id}
               style={
-                p.code === 'YEARLY'
+                p.code === 'UNLIMITED_MONTHLY' || p.code === 'YEARLY'
                   ? { borderColor: 'var(--saffron)', borderWidth: 2 }
                   : undefined
               }
@@ -198,8 +199,16 @@ export function PremiumPlans({
                 </div>
               )}
               <ul style={{ paddingLeft: 18, fontSize: 13, color: 'var(--muted)', lineHeight: 1.7 }}>
-                <li>{p.explanationAllowance} AI Explanations / month</li>
-                <li>{p.imageAllowance} AI Quote Images / month</li>
+                <li>
+                  {p.explanationAllowance >= 99999
+                    ? 'Unlimited AI Explanations, Jyotish Q&A & Reports'
+                    : `${p.explanationAllowance} AI Explanations / month`}
+                </li>
+                <li>
+                  {p.imageAllowance >= 99999
+                    ? 'Unlimited AI Quote Images / month'
+                    : `${p.imageAllowance} AI Quote Images / month`}
+                </li>
                 <li>All Premium Granths & Audio</li>
                 <li>Ad-Free & Full Learning Tracker</li>
               </ul>

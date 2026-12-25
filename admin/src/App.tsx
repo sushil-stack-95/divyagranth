@@ -30,7 +30,7 @@ export function App() {
   const [documents, setDocuments] = useState<AdminDocument[]>([]);
   const [usersList, setUsersList] = useState<AdminUserItem[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
-  const [selectedPlanByUser, setSelectedPlanByUser] = useState<Record<string, 'MONTHLY' | 'QUARTERLY' | 'YEARLY'>>({});
+  const [selectedPlanByUser, setSelectedPlanByUser] = useState<Record<string, 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY'>>({});
   const [userSearch, setUserSearch] = useState('');
 
   // Daily content form
@@ -1068,7 +1068,7 @@ export function App() {
                             onChange={(e) =>
                               setSelectedPlanByUser((prev) => ({
                                 ...prev,
-                                [u.id]: e.target.value as 'MONTHLY' | 'QUARTERLY' | 'YEARLY',
+                                [u.id]: e.target.value as 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY',
                               }))
                             }
                           >

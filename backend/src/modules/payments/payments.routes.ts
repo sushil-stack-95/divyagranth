@@ -17,18 +17,18 @@ export const subscriptionsRouter = Router();
 export const webhooksRouter = Router();
 
 const createOrderSchema = z.object({
-  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY']),
+  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY', 'UNLIMITED_MONTHLY']),
 });
 
 const verifyPaymentSchema = z.object({
-  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY']),
+  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY', 'UNLIMITED_MONTHLY']),
   razorpayOrderId: z.string().min(1),
   razorpayPaymentId: z.string().min(1),
   razorpaySignature: z.string().min(1),
 });
 
 const verifyPlaySchema = z.object({
-  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY']),
+  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY', 'UNLIMITED_MONTHLY']),
   packageName: z.string().min(1),
   productId: z.string().min(1),
   purchaseToken: z.string().min(10),

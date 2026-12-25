@@ -31,7 +31,7 @@ export const createCategorySchema = z.object({
 export const updateCategorySchema = createCategorySchema.partial();
 
 export const activateUserPlanSchema = z.object({
-  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY']),
+  planCode: z.enum(['MONTHLY', 'QUARTERLY', 'YEARLY', 'UNLIMITED_MONTHLY']),
 });
 
 export const createDailyShlokaSchema = z.object({

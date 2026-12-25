@@ -115,7 +115,7 @@ export interface AudioTrack {
 
 export interface SubscriptionPlanItem {
   id: string;
-  code: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+  code: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
   name: string;
   priceInr: number;
   durationDays: number;
@@ -269,7 +269,7 @@ export const webApi = {
 
   getSubscriptionStatus: () => req<SubscriptionStatusInfo>('/subscriptions/status'),
 
-  createPaymentOrder: (planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY') =>
+  createPaymentOrder: (planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY') =>
     req<{
       providerOrderId: string;
       amountInr: number;
@@ -279,7 +279,7 @@ export const webApi = {
     }>('/payments/create-order', { method: 'POST', body: JSON.stringify({ planCode }) }),
 
   verifyRazorpayPayment: (payload: {
-    planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY';
+    planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
     razorpayOrderId: string;
     razorpayPaymentId: string;
     razorpaySignature: string;

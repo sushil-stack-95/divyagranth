@@ -32,7 +32,8 @@ describe('Phase 8 (Payments & Subscriptions) & Phase 9 (Account Deletion)', () =
   it('lists subscription plans and returns free status initially', async () => {
     const plansRes = await request(app).get('/api/v1/subscriptions/plans');
     assert.equal(plansRes.status, 200);
-    assert.equal(plansRes.body.data.length, 3);
+    assert.equal(plansRes.body.data.length, 4);
+    assert.ok(plansRes.body.data.some((p: { code: string }) => p.code === 'UNLIMITED_MONTHLY'));
 
     const statusRes = await request(app)
       .get('/api/v1/subscriptions/status')

@@ -207,3 +207,26 @@ export async function ensureDemoUserSeeded(): Promise<void> {
     },
   });
 }
+
+export async function ensureUnlimitedPlanSeeded(): Promise<void> {
+  await prisma.subscriptionPlan.upsert({
+    where: { code: 'UNLIMITED_MONTHLY' },
+    update: {
+      name: 'Unlimited AI & Jyotish Pro',
+      priceInr: 299,
+      durationDays: 30,
+      explanationAllowance: 999999,
+      imageAllowance: 999999,
+      isActive: true,
+    },
+    create: {
+      code: 'UNLIMITED_MONTHLY',
+      name: 'Unlimited AI & Jyotish Pro',
+      priceInr: 299,
+      durationDays: 30,
+      explanationAllowance: 999999,
+      imageAllowance: 999999,
+      isActive: true,
+    },
+  });
+}

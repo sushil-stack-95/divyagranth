@@ -60,6 +60,7 @@ async function main() {
     { code: 'MONTHLY', name: 'Monthly', priceInr: 99, durationDays: 30, explanationAllowance: 100, imageAllowance: 5 },
     { code: 'QUARTERLY', name: '3 Months', priceInr: 249, durationDays: 90, explanationAllowance: 100, imageAllowance: 5 },
     { code: 'YEARLY', name: 'Yearly', priceInr: 699, durationDays: 365, explanationAllowance: 100, imageAllowance: 5 },
+    { code: 'UNLIMITED_MONTHLY', name: 'Unlimited AI & Jyotish Pro', priceInr: 299, durationDays: 30, explanationAllowance: 999999, imageAllowance: 999999 },
   ];
 
   for (const plan of plans) {

@@ -1,7 +1,7 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
-import { ensureDemoUserSeeded, ensureUpcomingFestivalsSeeded } from './modules/content/content.service';
+import { ensureDemoUserSeeded, ensureUnlimitedPlanSeeded, ensureUpcomingFestivalsSeeded } from './modules/content/content.service';
 
 const app = createApp();
 
@@ -12,6 +12,9 @@ const server = app.listen(env.PORT, () => {
   });
   void ensureDemoUserSeeded().catch((err) => {
     console.error('Failed to auto-seed demo user:', err);
+  });
+  void ensureUnlimitedPlanSeeded().catch((err) => {
+    console.error('Failed to auto-seed unlimited plan:', err);
   });
 });
 
