@@ -14,8 +14,8 @@ interface FloatingAstroChatProps {
 
 const QUICK_QUESTIONS = [
   'Career & job growth in 2027?',
-  'Marriage & family harmony guidance?',
-  'Which mantra or pooja suits me best?',
+  'Marriage & family harmony?',
+  'Best mantra or pooja for me?',
 ];
 
 export function FloatingAstroChat({
@@ -31,9 +31,11 @@ export function FloatingAstroChat({
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'ॐ नमस्ते! मैं आपका AI Jyotish Guide हूँ। आप करियर, विवाह, या जीवन मार्गदर्शन से जुड़ा कोई भी सवाल पूछ सकते हैं (1 Credit / सवाल)।',
+      text: 'ॐ नमस्ते! मैं आपका AI Jyotish Guide हूँ। सही भविष्यवाणी और मार्गदर्शन के लिए कृपया पहले अपना DOB Birth Chart (और चाहें तो Palm Reading) पूरा करें।',
     },
   ]);
+
+  const isLoggedIn = Boolean(getWebToken());
 
   function getSavedContext() {
     try {
@@ -45,11 +47,21 @@ export function FloatingAstroChat({
     }
   }
 
+  const { chartSummary, palmSummary } = getSavedContext();
+  const hasChart = Boolean(chartSummary.trim());
+  const hasPalm = Boolean(palmSummary.trim());
+  const canProceedChat = isLoggedIn && hasChart;
+
   async function sendQuestion(qText: string) {
     const trimmed = qText.trim();
     if (!trimmed || loading) return;
+
     if (!getWebToken()) {
       onRequireAuth();
+      return;
+    }
+    if (!hasChart) {
+      setError('Please complete your DOB Birth Chart first before starting AI Astrologer chat.');
       return;
     }
 
@@ -58,16 +70,12 @@ export function FloatingAstroChat({
     setInput('');
     setLoading(true);
 
-    const { chartSummary, palmSummary } = getSavedContext();
-
     try {
       const res = await webApi.askAstrologer({
         question: trimmed,
         language: lang,
-        chartSummary:
-          chartSummary ||
-          'General Vedic Jyotish & Spiritual Guidance (User has not entered DOB birth chart yet).',
-        ...(palmSummary ? { palmSummary } : {}),
+        chartSummary,
+        ...(hasPalm ? { palmSummary } : {}),
       });
       setMessages((prev) => [...prev, { role: 'assistant', text: res.answer }]);
       onCreditsUpdated();
@@ -78,8 +86,6 @@ export function FloatingAstroChat({
     }
   }
 
-  const { chartSummary } = getSavedContext();
-
   return (
     <>
       {open && (
@@ -88,8 +94,8 @@ export function FloatingAstroChat({
             position: 'fixed',
             right: 20,
             bottom: 84,
-            width: 'min(370px, calc(100vw - 28px))',
-            maxHeight: '72vh',
+            width: 'min(380px, calc(100vw - 28px))',
+            maxHeight: '75vh',
             background: '#FFF9EF',
             border: '1.5px solid #C79A42',
             borderRadius: 16,
@@ -114,8 +120,14 @@ export function FloatingAstroChat({
           >
             <div>
               <div style={{ fontWeight: 700, fontSize: 14 }}>🔮 AI Astrologer Support</div>
-              <div style={{ fontSize: 11, opacity: 0.85 }}>
-                {chartSummary ? '✓ Grounded in your DOB Chart' : '1 Credit / question'}
+              <div style={{ fontSize: 11, opacity: 0.9 }}>
+                {!isLoggedIn
+                  ? 'Step 1: Sign in required'
+                  : !hasChart
+                    ? 'Step 2: Add DOB Chart to chat'
+                    : hasPalm
+                      ? '✓ Kundli + Palm Ready • 1 Credit/msg'
+                      : '✓ Kundli Ready • 1 Credit/msg'}
               </div>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -153,113 +165,137 @@ export function FloatingAstroChat({
             </div>
           </div>
 
-          {/* Chart link banner if no chart yet */}
-          {!chartSummary && (
-            <div
-              style={{
-                padding: '6px 12px',
-                background: 'rgba(229, 138, 36, 0.14)',
-                fontSize: 11.5,
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                gap: 8,
-              }}
-            >
-              <span>For personalized Kundli answers:</span>
+          {/* Step 1: Login Gate */}
+          {!isLoggedIn ? (
+            <div style={{ padding: 18, textAlign: 'center', display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ fontSize: 28 }}>🔐</div>
+              <div style={{ fontWeight: 700, color: '#722C32', fontSize: 15 }}>
+                Sign In Required to Start AI Chat
+              </div>
+              <div style={{ fontSize: 13, color: '#6B5B51', lineHeight: 1.5 }}>
+                AI Astrologer chat uses your AI Credits. Please sign in first, then add your DOB Birth Chart (and optional Palm Reading) to continue.
+              </div>
               <button
                 type="button"
+                className="btn"
+                onClick={() => {
+                  setOpen(false);
+                  onRequireAuth();
+                }}
+              >
+                Sign In / Register
+              </button>
+            </div>
+          ) : !hasChart ? (
+            /* Step 2: DOB & Palm Validation Gate */
+            <div style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontWeight: 700, color: '#722C32', fontSize: 14 }}>
+                📋 Complete Required Details to Proceed
+              </div>
+              <div style={{ fontSize: 12.5, color: '#6B5B51', lineHeight: 1.5 }}>
+                Bina sahi Kundli (DOB) ke AI Astrologer accurate jawab nahi de sakta. Chat aage badhane ke liye pehle ye complete karein:
+              </div>
+              <div style={{ padding: 10, borderRadius: 10, background: '#fff', border: '1px solid #E5D8C5', fontSize: 13 }}>
+                <div>
+                  {hasChart ? '✅' : '⭕'} <strong>1. DOB Birth Chart (Kundli)</strong> — <em>Required</em>
+                </div>
+                <div style={{ marginTop: 6 }}>
+                  {hasPalm ? '✅' : '⚪'} <strong>2. AI Palm Reading (Hast Rekha)</strong> — <em>Optional (Recommended)</em>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn"
                 onClick={() => {
                   setOpen(false);
                   onOpenJyotish();
                 }}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: '#722C32',
-                  fontWeight: 700,
-                  textDecoration: 'underline',
-                  cursor: 'pointer',
-                  fontSize: 11.5,
-                }}
               >
-                Add DOB Chart →
+                🔮 Add DOB Birth Chart &amp; Palm →
               </button>
             </div>
-          )}
+          ) : (
+            /* Step 3: Active Grounded Conversation */
+            <>
+              <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {messages.map((m, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
+                      maxWidth: '86%',
+                      padding: '8px 11px',
+                      borderRadius: 12,
+                      fontSize: 13,
+                      lineHeight: 1.55,
+                      whiteSpace: 'pre-wrap',
+                      background: m.role === 'user' ? '#E58A24' : '#FFFFFF',
+                      color: m.role === 'user' ? '#FFFFFF' : '#30251F',
+                      border: m.role === 'user' ? 'none' : '1px solid #E5D8C5',
+                    }}
+                  >
+                    {m.text}
+                  </div>
+                ))}
+                {loading && (
+                  <div style={{ fontSize: 12, color: '#722C32', fontWeight: 600 }}>
+                    ✨ Consulting your Kundli &amp; Hast Rekha...
+                  </div>
+                )}
+                {error && (
+                  <div className="error" style={{ fontSize: 12, padding: '6px 8px', margin: 0 }}>
+                    {error}
+                  </div>
+                )}
+              </div>
 
-          {/* Messages */}
-          <div style={{ flex: 1, overflowY: 'auto', padding: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {messages.map((m, idx) => (
-              <div
-                key={idx}
+              {/* Quick prompts wrapped cleanly without scrollbar */}
+              <div style={{ padding: '6px 12px', display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {QUICK_QUESTIONS.map((q) => (
+                  <button
+                    key={q}
+                    type="button"
+                    className="context-pill"
+                    style={{ fontSize: 11 }}
+                    onClick={() => void sendQuestion(q)}
+                  >
+                    {q}
+                  </button>
+                ))}
+              </div>
+
+              {/* Input */}
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void sendQuestion(input);
+                }}
                 style={{
-                  alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
-                  maxWidth: '86%',
-                  padding: '8px 11px',
-                  borderRadius: 12,
-                  fontSize: 13,
-                  lineHeight: 1.55,
-                  whiteSpace: 'pre-wrap',
-                  background: m.role === 'user' ? '#E58A24' : '#FFFFFF',
-                  color: m.role === 'user' ? '#FFFFFF' : '#30251F',
-                  border: m.role === 'user' ? 'none' : '1px solid #E5D8C5',
+                  padding: 10,
+                  borderTop: '1px solid #E5D8C5',
+                  display: 'flex',
+                  gap: 6,
+                  background: '#FFFFFF',
                 }}
               >
-                {m.text}
-              </div>
-            ))}
-            {loading && (
-              <div style={{ fontSize: 12, color: '#722C32', fontWeight: 600 }}>
-                ✨ Consulting Vedic Jyotish...
-              </div>
-            )}
-            {error && (
-              <div className="error" style={{ fontSize: 12, padding: '6px 8px', margin: 0 }}>
-                {error}
-              </div>
-            )}
-          </div>
-
-          {/* Quick prompts */}
-          <div style={{ padding: '4px 12px', display: 'flex', gap: 6, overflowX: 'auto' }}>
-            {QUICK_QUESTIONS.map((q) => (
-              <button
-                key={q}
-                type="button"
-                className="context-pill"
-                style={{ whiteSpace: 'nowrap', fontSize: 11 }}
-                onClick={() => void sendQuestion(q)}
-              >
-                {q}
-              </button>
-            ))}
-          </div>
-
-          {/* Input */}
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void sendQuestion(input);
-            }}
-            style={{
-              padding: 10,
-              borderTop: '1px solid #E5D8C5',
-              display: 'flex',
-              gap: 6,
-              background: '#FFFFFF',
-            }}
-          >
-            <input
-              placeholder="Apna sawal puchhein (1 Credit)..."
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              style={{ flex: 1, fontSize: 13 }}
-            />
-            <button className="btn" type="submit" disabled={loading || !input.trim()} style={{ padding: '8px 12px' }}>
-              Send
-            </button>
-          </form>
+                <input
+                  placeholder="Apna sawal puchhein (1 Credit)..."
+                  value={input}
+                  onChange={(e) => setInput(e.target.value)}
+                  disabled={!canProceedChat}
+                  style={{ flex: 1, fontSize: 13 }}
+                />
+                <button
+                  className="btn"
+                  type="submit"
+                  disabled={!canProceedChat || loading || !input.trim()}
+                  style={{ padding: '8px 12px' }}
+                >
+                  Send
+                </button>
+              </form>
+            </>
+          )}
         </div>
       )}
 

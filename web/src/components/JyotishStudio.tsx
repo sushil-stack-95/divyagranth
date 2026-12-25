@@ -536,18 +536,47 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
 
           <div className="card">
             <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>💬 Apna Sawal Puchhein (AI Astrologer)</h3>
-            <form onSubmit={handleAskAstrologer} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <textarea
-                rows={3}
-                placeholder="Ask about Career, Business, Marriage, or next 1–2 years (1 AI Credit)..."
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                required
-              />
-              <button className="btn" type="submit" disabled={chatLoading}>
-                {chatLoading ? 'Consulting Chart...' : 'Ask AI Astrologer (1 Credit)'}
-              </button>
-            </form>
+            {!getWebToken() ? (
+              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(229, 138, 36, 0.1)', border: '1px solid var(--border)', fontSize: 13 }}>
+                <div style={{ fontWeight: 700, color: 'var(--maroon)', marginBottom: 6 }}>
+                  🔐 Step 1: Sign In Required
+                </div>
+                <p style={{ margin: '0 0 10px 0', color: 'var(--muted)' }}>
+                  AI Astrologer chat uses your AI Credits. Please sign in first, then add your DOB Birth Chart.
+                </p>
+                <button type="button" className="btn" onClick={onRequireAuth}>
+                  Sign In / Register
+                </button>
+              </div>
+            ) : !chart ? (
+              <div style={{ padding: 12, borderRadius: 10, background: 'rgba(229, 138, 36, 0.1)', border: '1px solid var(--border)', fontSize: 13 }}>
+                <div style={{ fontWeight: 700, color: 'var(--maroon)', marginBottom: 6 }}>
+                  📋 Step 2: Complete DOB Birth Chart First
+                </div>
+                <p style={{ margin: '0 0 10px 0', color: 'var(--muted)' }}>
+                  ⭕ 1. DOB Birth Chart (Required) • {palmResult?.valid ? '✅' : '⚪'} 2. Palm Reading (Optional)
+                </p>
+                <button type="button" className="btn" onClick={() => setSubTab('kundli')}>
+                  Go to DOB Birth Chart →
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={handleAskAstrologer} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div style={{ fontSize: 12, color: '#166534', fontWeight: 600 }}>
+                  ✓ Kundli Ready ({chart.name}){palmResult?.valid ? ' + ✓ Palm Ready' : ''}
+                </div>
+                <textarea
+                  rows={3}
+                  placeholder="Ask about Career, Business, Marriage, or next 1–2 years (1 AI Credit)..."
+                  value={question}
+                  onChange={(e) => setQuestion(e.target.value)}
+                  required
+                />
+                <button className="btn" type="submit" disabled={chatLoading}>
+                  {chatLoading ? 'Consulting Chart...' : 'Ask AI Astrologer (1 Credit)'}
+                </button>
+              </form>
+            )}
             {answer && (
               <div style={{ marginTop: 14, whiteSpace: 'pre-wrap', fontSize: 14, lineHeight: 1.7, padding: 12, borderRadius: 10, background: 'rgba(255,249,239,0.7)', border: '1px solid var(--border)' }}>
                 {answer}
