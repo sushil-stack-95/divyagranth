@@ -4,18 +4,18 @@ import { webApi } from '../api';
 type DetailedRashifal = Awaited<ReturnType<typeof webApi.getDetailedRashifal>>;
 
 const ALL_SIGNS = [
-  { slug: 'aries', hi: 'मेष', en: 'Aries' },
-  { slug: 'taurus', hi: 'वृषभ', en: 'Taurus' },
-  { slug: 'gemini', hi: 'मिथुन', en: 'Gemini' },
-  { slug: 'cancer', hi: 'कर्क', en: 'Cancer' },
-  { slug: 'leo', hi: 'सिंह', en: 'Leo' },
-  { slug: 'virgo', hi: 'कन्या', en: 'Virgo' },
-  { slug: 'libra', hi: 'तुला', en: 'Libra' },
-  { slug: 'scorpio', hi: 'वृश्चिक', en: 'Scorpio' },
-  { slug: 'sagittarius', hi: 'धनु', en: 'Sagittarius' },
-  { slug: 'capricorn', hi: 'मकर', en: 'Capricorn' },
-  { slug: 'aquarius', hi: 'कुंभ', en: 'Aquarius' },
-  { slug: 'pisces', hi: 'मीन', en: 'Pisces' },
+  { slug: 'aries', hi: 'मेष', hinglish: 'Mesh', en: 'Aries' },
+  { slug: 'taurus', hi: 'वृषभ', hinglish: 'Vrishabh', en: 'Taurus' },
+  { slug: 'gemini', hi: 'मिथुन', hinglish: 'Mithun', en: 'Gemini' },
+  { slug: 'cancer', hi: 'कर्क', hinglish: 'Kark', en: 'Cancer' },
+  { slug: 'leo', hi: 'सिंह', hinglish: 'Singh', en: 'Leo' },
+  { slug: 'virgo', hi: 'कन्या', hinglish: 'Kanya', en: 'Virgo' },
+  { slug: 'libra', hi: 'तुला', hinglish: 'Tula', en: 'Libra' },
+  { slug: 'scorpio', hi: 'वृश्चिक', hinglish: 'Vrishchik', en: 'Scorpio' },
+  { slug: 'sagittarius', hi: 'धनु', hinglish: 'Dhanu', en: 'Sagittarius' },
+  { slug: 'capricorn', hi: 'मकर', hinglish: 'Makar', en: 'Capricorn' },
+  { slug: 'aquarius', hi: 'कुंभ', hinglish: 'Kumbh', en: 'Aquarius' },
+  { slug: 'pisces', hi: 'मीन', hinglish: 'Meen', en: 'Pisces' },
 ];
 
 interface RashifalDetailPageProps {
@@ -31,10 +31,32 @@ export function RashifalDetailPage({
   onBackToJyotish,
   onShareRashifal,
 }: RashifalDetailPageProps) {
-  const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>('hi');
+  const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>(() => {
+    const p = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    return p === 'en' || p === 'hinglish' ? p : 'hi';
+  });
   const [data, setData] = useState<DetailedRashifal | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+
+  const signMeta = ALL_SIGNS.find((s) => s.slug === signSlug.toLowerCase()) ?? ALL_SIGNS[0];
+
+  useEffect(() => {
+    const title = `${signMeta.hi} राशिफल (${signMeta.hinglish} Rashifal) | ${signMeta.en} Horoscope Today & 7 Days | DivyaGranth`;
+    const desc = `Aaj ka ${signMeta.hi} राशिफल (${signMeta.hinglish} Rashifal / ${signMeta.en} Horoscope Today) aur Next 7 Days Saptahik Rashifal in Hindi, Hinglish & English — Career, Love, Health, Lucky Color & Mantra.`;
+    const kw = `${signMeta.hi} राशिफल, आज का ${signMeta.hi} राशिफल, ${signMeta.hinglish} Rashifal, Aaj ka ${signMeta.hinglish} Rashifal, ${signMeta.en} Horoscope Today, ${signMeta.en} Weekly Horoscope, DivyaGranth`;
+
+    document.title = title;
+    const setMeta = (selector: string, attr: string, val: string) => {
+      const el = document.querySelector(selector);
+      if (el) el.setAttribute(attr, val);
+    };
+    setMeta('meta[name="description"]', 'content', desc);
+    setMeta('meta[name="keywords"]', 'content', kw);
+    setMeta('meta[property="og:title"]', 'content', title);
+    setMeta('meta[property="og:description"]', 'content', desc);
+    setMeta('meta[property="og:url"]', 'content', `https://divyagranth.vibears.in/rashifal/${signMeta.slug}`);
+  }, [signMeta, lang]);
 
   useEffect(() => {
     let cancelled = false;
@@ -76,7 +98,13 @@ export function RashifalDetailPage({
         <select
           aria-label="Rashifal language"
           value={lang}
-          onChange={(e) => setLang(e.target.value as typeof lang)}
+          onChange={(e) => {
+            const next = e.target.value as typeof lang;
+            setLang(next);
+            const url = new URL(window.location.href);
+            url.searchParams.set('lang', next);
+            window.history.replaceState({}, '', url.pathname + url.search);
+          }}
           style={{ width: 'auto', padding: '4px 10px', fontSize: 12, fontWeight: 600 }}
         >
           <option value="hi">हिन्दी (Hindi)</option>
@@ -115,8 +143,8 @@ export function RashifalDetailPage({
                 <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)' }}>
                   VEDIC RASHIFAL • {data.date} • LORD: {data.lord.toUpperCase()}
                 </div>
-                <h1 style={{ margin: '6px 0', color: 'var(--maroon)', fontSize: 26 }}>
-                  {data.rashiHi} ({data.rashiEn}) — Today &amp; Next 7 Days Rashifal
+                <h1 style={{ margin: '6px 0', color: 'var(--maroon)', fontSize: 25 }}>
+                  {signMeta.hi} राशिफल ({signMeta.hinglish} Rashifal) — {signMeta.en} Today &amp; 7-Day Horoscope
                 </h1>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
