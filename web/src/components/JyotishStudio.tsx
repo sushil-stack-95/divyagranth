@@ -108,6 +108,11 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
         place,
       });
       setChart(res);
+      try {
+        localStorage.setItem('dg_last_chart_summary', buildChartSummary(res));
+      } catch {
+        // ignore storage errors
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to calculate Birth Chart');
     } finally {
@@ -128,6 +133,12 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
       setPalmPreview(compressed);
       const res = await webApi.analyzePalm({ imageDataUrl: compressed, hand, language: lang });
       setPalmResult(res);
+      try {
+        const palmSum = buildPalmSummary(res);
+        if (palmSum) localStorage.setItem('dg_last_palm_summary', palmSum);
+      } catch {
+        // ignore storage errors
+      }
       onCreditsUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Palm analysis failed');

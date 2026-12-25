@@ -15,6 +15,7 @@ import {
 import { AdBanner } from './components/AdBanner';
 import { BhajanPlayer } from './components/BhajanPlayer';
 import { DevotionalPdfReader, ReaderTheme } from './components/DevotionalPdfReader';
+import { FloatingAstroChat } from './components/FloatingAstroChat';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
 import { JyotishStudio } from './components/JyotishStudio';
 import { LearningTracker } from './components/LearningTracker';
@@ -2411,6 +2412,19 @@ export function App() {
           </div>
         </div>
       )}
+      <FloatingAstroChat
+        onRequireAuth={() => setAuthModalOpen(true)}
+        onOpenJyotish={() => setPage('jyotish')}
+        onCreditsUpdated={async () => {
+          try {
+            const [refreshed, tracker] = await Promise.all([webApi.getProfile(), webApi.getAiCredits()]);
+            setUser(refreshed);
+            setCreditTracker(tracker);
+          } catch {
+            // ignore
+          }
+        }}
+      />
     </div>
   );
 }
