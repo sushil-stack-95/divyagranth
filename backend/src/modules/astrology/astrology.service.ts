@@ -2,7 +2,8 @@ import { AIRequestType } from '@prisma/client';
 import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { callOpenRouterText } from '../../services/ai/openrouter.service';
-import { AppError, BadRequestError } from '../../utils/errors';
+import { AppError } from '../../utils/errors';
+import { assertDailyQuotaAndCredits, CREDIT_COSTS, deductCreditsAndLogUsage } from '../ai/credits.helper';
 import { RASHIS } from './vedic.calculator';
 
 const DAILY_GUIDANCE_SNIPPETS = [
@@ -41,11 +42,16 @@ export function getDailyRashifal() {
   };
 }
 
-export async function analyzePalmReading(params: {
-  imageDataUrl: string;
-  hand: 'left' | 'right';
-  language: 'hi' | 'en' | 'hinglish';
-}) {
+export async function analyzePalmReading(
+  userId: string,
+  params: {
+    imageDataUrl: string;
+    hand: 'left' | 'right';
+    language: 'hi' | 'en' | 'hinglish';
+  },
+) {
+  await assertDailyQuotaAndCredits(userId, CREDIT_COSTS.PALM_READING);
+
   if (!env.OPENROUTER_API_KEY) {
     throw new AppError(503, 'OPENROUTER_API_KEY is not configured on the server', 'AI_NOT_CONFIGURED');
   }
@@ -126,10 +132,11 @@ Keep the tone warm, respectful, and realistic. Never make medical diagnoses, dea
   }
 
   const jsonText = rawContent.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+  let parsed: { valid?: boolean; [k: string]: unknown };
   try {
-    return JSON.parse(jsonText);
+    parsed = JSON.parse(jsonText) as { valid?: boolean; [k: string]: unknown };
   } catch {
-    return {
+    parsed = {
       valid: true,
       reading: {
         personality: jsonText,
@@ -141,20 +148,19 @@ Keep the tone warm, respectful, and realistic. Never make medical diagnoses, dea
       guidance: 'For self-reflection and guidance.',
     };
   }
-}
 
-async function consumeOneCredit(userId: string) {
-  const wallet = await prisma.aICreditWallet.findUnique({ where: { userId } });
-  if (!wallet || wallet.explanationCredits < 1) {
-    throw new BadRequestError('Insufficient AI credits. Refer a friend or upgrade to Premium for more credits.');
+  if (parsed.valid !== false) {
+    const remainingCredits = await deductCreditsAndLogUsage({
+      userId,
+      cost: CREDIT_COSTS.PALM_READING,
+      reason: 'AI Palm Reading (Hast Rekha)',
+      requestType: AIRequestType.EXPLAIN,
+      modelId,
+    });
+    return { ...parsed, remainingCredits };
   }
-  const updated = await prisma.aICreditWallet.updateMany({
-    where: { userId, explanationCredits: { gte: 1 } },
-    data: { explanationCredits: { decrement: 1 } },
-  });
-  if (updated.count === 0) {
-    throw new BadRequestError('Insufficient AI credits.');
-  }
+
+  return parsed;
 }
 
 export async function askAstrologerAI(
@@ -166,10 +172,7 @@ export async function askAstrologerAI(
     palmSummary?: string;
   },
 ) {
-  const wallet = await prisma.aICreditWallet.findUnique({ where: { userId } });
-  if (!wallet || wallet.explanationCredits < 1) {
-    throw new BadRequestError('Insufficient AI credits. Refer a friend or upgrade to Premium for more credits.');
-  }
+  await assertDailyQuotaAndCredits(userId, CREDIT_COSTS.ASTRO_CHAT);
 
   const config = await prisma.aIModelConfig.findUnique({ where: { requestType: AIRequestType.EXPLAIN } });
   const modelId = config?.modelId || 'openai/gpt-4.1-mini';
@@ -184,12 +187,17 @@ export async function askAstrologerAI(
     maxTokens: 900,
   });
 
-  await consumeOneCredit(userId);
-  const refreshed = await prisma.aICreditWallet.findUnique({ where: { userId } });
+  const remainingCredits = await deductCreditsAndLogUsage({
+    userId,
+    cost: CREDIT_COSTS.ASTRO_CHAT,
+    reason: 'AI Astrologer Chat',
+    requestType: AIRequestType.EXPLAIN,
+    modelId: result.modelId,
+  });
 
   return {
     answer: result.content,
-    remainingCredits: refreshed?.explanationCredits ?? 0,
+    remainingCredits,
   };
 }
 
@@ -201,10 +209,7 @@ export async function generateCombinedReport(
     palmSummary?: string;
   },
 ) {
-  const wallet = await prisma.aICreditWallet.findUnique({ where: { userId } });
-  if (!wallet || wallet.explanationCredits < 1) {
-    throw new BadRequestError('Insufficient AI credits. Refer a friend or upgrade to Premium for more credits.');
-  }
+  await assertDailyQuotaAndCredits(userId, CREDIT_COSTS.COMBINED_REPORT);
 
   const config = await prisma.aIModelConfig.findUnique({ where: { requestType: AIRequestType.EXPLAIN } });
   const modelId = config?.modelId || 'openai/gpt-4.1-mini';
@@ -219,11 +224,16 @@ export async function generateCombinedReport(
     maxTokens: 1500,
   });
 
-  await consumeOneCredit(userId);
-  const refreshed = await prisma.aICreditWallet.findUnique({ where: { userId } });
+  const remainingCredits = await deductCreditsAndLogUsage({
+    userId,
+    cost: CREDIT_COSTS.COMBINED_REPORT,
+    reason: 'Combined DOB + Palm 5-Year Report',
+    requestType: AIRequestType.EXPLAIN,
+    modelId: result.modelId,
+  });
 
   return {
     report: result.content,
-    remainingCredits: refreshed?.explanationCredits ?? 0,
+    remainingCredits,
   };
 }

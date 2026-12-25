@@ -2,6 +2,7 @@ import { AIRequestType } from '@prisma/client';
 import { prisma } from '../../config/prisma';
 import { callOpenRouterImage, callOpenRouterText } from '../../services/ai/openrouter.service';
 import { BadRequestError } from '../../utils/errors';
+import { getCreditTrackerSummary, getUserDailyAiQuota } from './credits.helper';
 
 const LANGUAGE_LABELS: Record<'hi' | 'en' | 'hinglish', string> = {
   hi: 'Simple Hindi (Devanagari)',
@@ -81,7 +82,7 @@ async function deductCreditsAtomically(
 }
 
 export async function getCredits(userId: string) {
-  return ensureWalletAndCheckCredits(userId, 'explanation', 0);
+  return getCreditTrackerSummary(userId);
 }
 
 export async function getUsageHistory(userId: string) {
@@ -107,6 +108,12 @@ export async function runTextAI(
   params: { text: string; language: 'hi' | 'en' | 'hinglish'; contextTitle?: string },
 ) {
   const config = await getModelConfig(requestType);
+  const { dailyUsed, dailyLimit } = await getUserDailyAiQuota(userId);
+  if (dailyUsed >= dailyLimit) {
+    throw new BadRequestError(
+      `Daily AI limit reached (${dailyUsed}/${dailyLimit} today). Upgrade your plan for a higher daily limit.`,
+    );
+  }
   await ensureWalletAndCheckCredits(userId, 'explanation', config.creditCost);
 
   const reqRecord = await prisma.aIRequest.create({

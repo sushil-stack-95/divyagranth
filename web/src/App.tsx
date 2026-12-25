@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Category,
+  CreditTrackerInfo,
   DocumentItem,
   getWebToken,
   HighlightItem,
@@ -60,6 +61,7 @@ export function App() {
     credits: { explanationCredits: number; imageCredits: number } | null;
   } | null>(null);
   const [isPremium, setIsPremium] = useState(false);
+  const [creditTracker, setCreditTracker] = useState<CreditTrackerInfo | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
@@ -198,7 +200,8 @@ export function App() {
           setUser(p);
           return Promise.all([
             webApi.getReferrals().then(setReferralSummary),
-            webApi.getSubscriptionStatus().then((s) => setIsPremium(s.isPremium)).catch(() => {}),
+            webApi.getSubscriptionStatus().then((s) => setIsPremium(Boolean(s.isAdFree))).catch(() => {}),
+            webApi.getAiCredits().then(setCreditTracker).catch(() => {}),
           ]);
         })
         .catch(() => setWebToken(null));
@@ -1626,7 +1629,7 @@ export function App() {
         )}
 
         {page === 'profile' && (
-          <div className="card" style={{ maxWidth: 440 }}>
+          <div className="card" style={{ maxWidth: 680 }}>
             <div style={{ marginBottom: 16 }}>
               <label style={{ display: 'block', fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
                 {t.preferredLangLabel}
@@ -1649,9 +1652,53 @@ export function App() {
                 <p>{user.email}</p>
                 {user.credits && (
                   <p>
-                    AI Credits: <strong>{user.credits.explanationCredits}</strong> explanations •{' '}
-                    <strong>{user.credits.imageCredits}</strong> quote images
+                    AI Credits: <strong>{user.credits.explanationCredits}</strong> credits •{' '}
+                    <strong>{user.credits.imageCredits}</strong> bonus quote images
                   </p>
+                )}
+
+                {creditTracker && (
+                  <div
+                    style={{
+                      marginTop: 12,
+                      marginBottom: 14,
+                      padding: 14,
+                      borderRadius: 12,
+                      border: '1px solid var(--border)',
+                      background: 'rgba(255, 249, 239, 0.8)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
+                      <strong style={{ color: 'var(--maroon)' }}>📊 Credit Tracker &amp; Rate Card</strong>
+                      <span className="badge">
+                        Daily AI Usage: {creditTracker.dailyUsed} / {creditTracker.dailyLimit} today
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, color: 'var(--ink)', lineHeight: 1.7, marginBottom: 10 }}>
+                      • Explain / Translate / Jyotish Chat: <strong>{creditTracker.rateCard.EXPLAIN ?? 1} Credit</strong><br />
+                      • AI Palm Reading (Hast Rekha): <strong>{creditTracker.rateCard.PALM_READING ?? 3} Credits</strong><br />
+                      • AI Quote Image: <strong>{creditTracker.rateCard.GENERATE_BACKGROUND ?? 5} Credits</strong><br />
+                      • Combined DOB + Palm 5-Year Report: <strong>{creditTracker.rateCard.COMBINED_REPORT ?? 5} Credits</strong><br />
+                      • Free Granths, DOB Kundli, 3D Navagraha &amp; Rashifal: <strong>Free (0 Credits)</strong>
+                    </div>
+                    {creditTracker.recentTransactions.length > 0 && (
+                      <>
+                        <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--muted)', marginBottom: 4 }}>
+                          Recent Credit Activity
+                        </div>
+                        <div style={{ maxHeight: 150, overflowY: 'auto', fontSize: 12 }}>
+                          {creditTracker.recentTransactions.map((tx) => (
+                            <div key={tx.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', borderBottom: '1px solid var(--border)' }}>
+                              <span>{tx.reason}</span>
+                              <strong style={{ color: tx.delta >= 0 ? '#166534' : '#b91c1c' }}>
+                                {tx.delta >= 0 ? `+${tx.delta}` : tx.delta}
+                              </strong>
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
                 )}
 
                 {referralSummary && (

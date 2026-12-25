@@ -45,7 +45,7 @@ describe('Admin User Plan Activate & Deactivate API', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     assert.equal(usersRes.status, 200);
     assert.equal(usersRes.body.data[0].activeSubscription.planCode, 'MONTHLY');
-    assert.equal(usersRes.body.data[0].credits.explanationCredits, 100);
+    assert.equal(usersRes.body.data[0].credits.explanationCredits, 150);
 
     const deactivateRes = await request(app)
       .post(`/api/v1/admin/users/${targetUserId}/subscription/deactivate`)

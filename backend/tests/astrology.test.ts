@@ -33,4 +33,11 @@ describe('Astrology & Jyotish API', () => {
     assert.equal(res.body.data.lagna.available, false);
     assert.equal(res.body.data.lagna.rashiEn, res.body.data.rashi.en);
   });
+
+  it('POST /api/v1/astrology/palm-reading requires authentication', async () => {
+    const res = await request(app)
+      .post('/api/v1/astrology/palm-reading')
+      .send({ imageDataUrl: 'data:image/jpeg;base64,' + 'A'.repeat(60), hand: 'right', language: 'hi' });
+    assert.equal(res.status, 401);
+  });
 });

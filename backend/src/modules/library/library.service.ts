@@ -175,9 +175,32 @@ export async function getDocumentViewUrl(
           status: SubscriptionStatus.ACTIVE,
           OR: [{ currentPeriodEnd: null }, { currentPeriodEnd: { gt: new Date() } }],
         },
+        include: { plan: true },
+        orderBy: { createdAt: 'desc' },
       });
       if (!activeSub) {
         throw new ForbiddenError('Premium subscription required to access this document');
+      }
+      if (activeSub.plan.maxPremiumPdfs > 0) {
+        const alreadyViewed = await prisma.documentView.findFirst({
+          where: { userId: user.sub, documentId: doc.id },
+          select: { id: true },
+        });
+        if (!alreadyViewed) {
+          const distinctViewed = await prisma.documentView.findMany({
+            where: {
+              userId: user.sub,
+              document: { accessType: AccessType.PREMIUM },
+            },
+            distinct: ['documentId'],
+            select: { documentId: true },
+          });
+          if (distinctViewed.length >= activeSub.plan.maxPremiumPdfs) {
+            throw new ForbiddenError(
+              `Your ${activeSub.plan.name} plan allows up to ${activeSub.plan.maxPremiumPdfs} Premium PDFs. Upgrade to Monthly (₹99) for unlimited Premium Granths.`,
+            );
+          }
+        }
       }
     }
   }

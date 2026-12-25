@@ -115,6 +115,10 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
   }
 
   async function handlePalmUpload(file: File) {
+    if (!getWebToken()) {
+      onRequireAuth();
+      return;
+    }
     setError(null);
     setPalmLoading(true);
     setPalmResult(null);
@@ -123,6 +127,7 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
       setPalmPreview(compressed);
       const res = await webApi.analyzePalm({ imageDataUrl: compressed, hand, language: lang });
       setPalmResult(res);
+      onCreditsUpdated();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Palm analysis failed');
     } finally {
@@ -360,7 +365,7 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
       {subTab === 'palm' && (
         <div className="reader-layout">
           <div className="card">
-            <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>✋ Upload or Capture Palm Photo</h3>
+            <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>✋ Upload or Capture Palm Photo (3 Credits)</h3>
             <div style={{ padding: '8px 10px', borderRadius: 8, background: '#dcfce7', color: '#166534', fontSize: 12, fontWeight: 600, marginBottom: 12 }}>
               🔒 Privacy Guarantee: Your palm photo is analyzed securely in memory and deleted immediately.
             </div>
@@ -473,7 +478,7 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
             </p>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
               <button className="btn" onClick={handleGenerateCombinedReport} disabled={reportLoading}>
-                {reportLoading ? 'Generating Report...' : '✨ Generate Combined Report (1 Credit)'}
+                {reportLoading ? 'Generating Report...' : '✨ Generate Combined Report (5 Credits)'}
               </button>
               {reportText && (
                 <button type="button" className="btn btn-secondary" onClick={downloadReport}>

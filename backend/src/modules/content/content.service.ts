@@ -209,24 +209,20 @@ export async function ensureDemoUserSeeded(): Promise<void> {
 }
 
 export async function ensureUnlimitedPlanSeeded(): Promise<void> {
-  await prisma.subscriptionPlan.upsert({
-    where: { code: 'UNLIMITED_MONTHLY' },
-    update: {
-      name: 'Unlimited AI & Jyotish Pro',
-      priceInr: 299,
-      durationDays: 30,
-      explanationAllowance: 999999,
-      imageAllowance: 999999,
-      isActive: true,
-    },
-    create: {
-      code: 'UNLIMITED_MONTHLY',
-      name: 'Unlimited AI & Jyotish Pro',
-      priceInr: 299,
-      durationDays: 30,
-      explanationAllowance: 999999,
-      imageAllowance: 999999,
-      isActive: true,
-    },
-  });
+  const plans = [
+    { code: 'TRIAL_7D', name: '7-Day Trial Pro', priceInr: 20, durationDays: 7, explanationAllowance: 25, imageAllowance: 2, dailyAiLimit: 8, maxPremiumPdfs: 3, isAdFree: false },
+    { code: 'STARTER_30D', name: 'Starter Pack', priceInr: 50, durationDays: 30, explanationAllowance: 60, imageAllowance: 5, dailyAiLimit: 10, maxPremiumPdfs: 10, isAdFree: false },
+    { code: 'MONTHLY', name: 'Monthly', priceInr: 99, durationDays: 30, explanationAllowance: 150, imageAllowance: 10, dailyAiLimit: 10, maxPremiumPdfs: -1, isAdFree: true },
+    { code: 'QUARTERLY', name: '3 Months', priceInr: 249, durationDays: 90, explanationAllowance: 450, imageAllowance: 25, dailyAiLimit: 12, maxPremiumPdfs: -1, isAdFree: true },
+    { code: 'YEARLY', name: 'Yearly', priceInr: 699, durationDays: 365, explanationAllowance: 1800, imageAllowance: 80, dailyAiLimit: 15, maxPremiumPdfs: -1, isAdFree: true },
+    { code: 'UNLIMITED_MONTHLY', name: 'AI & Jyotish Pro', priceInr: 299, durationDays: 30, explanationAllowance: 600, imageAllowance: 40, dailyAiLimit: 25, maxPremiumPdfs: -1, isAdFree: true },
+  ];
+
+  for (const plan of plans) {
+    await prisma.subscriptionPlan.upsert({
+      where: { code: plan.code },
+      update: { ...plan, isActive: true },
+      create: { ...plan, isActive: true },
+    });
+  }
 }

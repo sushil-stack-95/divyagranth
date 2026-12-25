@@ -113,18 +113,34 @@ export interface AudioTrack {
   isPremium: boolean;
 }
 
+export type PlanCode =
+  | 'TRIAL_7D'
+  | 'STARTER_30D'
+  | 'MONTHLY'
+  | 'QUARTERLY'
+  | 'YEARLY'
+  | 'UNLIMITED_MONTHLY';
+
 export interface SubscriptionPlanItem {
   id: string;
-  code: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
+  code: PlanCode;
   name: string;
   priceInr: number;
   durationDays: number;
   explanationAllowance: number;
   imageAllowance: number;
+  dailyAiLimit?: number;
+  maxPremiumPdfs?: number;
+  isAdFree?: boolean;
+  gstPercent?: number;
+  gstAmountInr?: number;
+  totalAmountInr?: number;
 }
 
 export interface SubscriptionStatusInfo {
   isPremium: boolean;
+  isAdFree?: boolean;
+  maxPremiumPdfs?: number;
   subscription: {
     id: string;
     planCode: string;
@@ -133,6 +149,21 @@ export interface SubscriptionStatusInfo {
     status: string;
     currentPeriodEnd: string | null;
   } | null;
+}
+
+export interface CreditTrackerInfo {
+  explanationCredits: number;
+  imageCredits: number;
+  dailyUsed: number;
+  dailyLimit: number;
+  rateCard: Record<string, number>;
+  recentTransactions: Array<{
+    id: string;
+    delta: number;
+    creditKind: string;
+    reason: string;
+    createdAt: string;
+  }>;
 }
 
 export const webApi = {
@@ -269,7 +300,9 @@ export const webApi = {
 
   getSubscriptionStatus: () => req<SubscriptionStatusInfo>('/subscriptions/status'),
 
-  createPaymentOrder: (planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY') =>
+  getAiCredits: () => req<CreditTrackerInfo>('/ai/credits'),
+
+  createPaymentOrder: (planCode: PlanCode) =>
     req<{
       providerOrderId: string;
       amountInr: number;
@@ -279,7 +312,7 @@ export const webApi = {
     }>('/payments/create-order', { method: 'POST', body: JSON.stringify({ planCode }) }),
 
   verifyRazorpayPayment: (payload: {
-    planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
+    planCode: PlanCode;
     razorpayOrderId: string;
     razorpayPaymentId: string;
     razorpaySignature: string;

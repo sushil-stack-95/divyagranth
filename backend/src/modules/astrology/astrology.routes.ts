@@ -76,11 +76,12 @@ astrologyRouter.post(
 
 astrologyRouter.post(
   '/palm-reading',
+  authenticate,
   palmLimiter,
   validateBody(palmReadingSchema),
   async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const data = await analyzePalmReading(req.body);
+      const data = await analyzePalmReading(req.user!.sub, req.body);
       res.json({ success: true, data });
     } catch (err) {
       next(err);

@@ -1,13 +1,25 @@
 import { PaymentProviderType, Prisma, SubscriptionStatus } from '@prisma/client';
+import { env } from '../../config/env';
 import { prisma } from '../../config/prisma';
 import { BadRequestError, NotFoundError, UnauthorizedError } from '../../utils/errors';
 import { playBillingProvider, razorpayProvider } from './payment.provider';
 
+export function calculatePlanPricing(basePriceInr: number) {
+  const gstPercent = env.GST_PERCENT;
+  const gstAmountInr = +((basePriceInr * gstPercent) / 100).toFixed(2);
+  const totalAmountInr = +(basePriceInr + gstAmountInr).toFixed(2);
+  return { baseAmountInr: basePriceInr, gstPercent, gstAmountInr, totalAmountInr };
+}
+
 export async function listActivePlans() {
-  return prisma.subscriptionPlan.findMany({
+  const plans = await prisma.subscriptionPlan.findMany({
     where: { isActive: true },
     orderBy: { priceInr: 'asc' },
   });
+  return plans.map((p) => ({
+    ...p,
+    ...calculatePlanPricing(p.priceInr),
+  }));
 }
 
 export async function getSubscriptionStatus(userId: string) {
@@ -30,6 +42,8 @@ export async function getSubscriptionStatus(userId: string) {
 
   return {
     isPremium: Boolean(activeSub),
+    isAdFree: Boolean(activeSub?.plan.isAdFree),
+    maxPremiumPdfs: activeSub?.plan.maxPremiumPdfs ?? 0,
     subscription: activeSub
       ? {
           id: activeSub.id,
@@ -103,21 +117,26 @@ export async function createRazorpayOrder(userId: string, planCode: string) {
     throw new NotFoundError('Subscription plan not found');
   }
 
+  const pricing = calculatePlanPricing(plan.priceInr);
   const receipt = `bhakti_${Date.now()}_${userId.slice(0, 6)}`;
-  const order = await razorpayProvider.createOrder(plan.priceInr, receipt);
+  const order = await razorpayProvider.createOrder(pricing.totalAmountInr, receipt);
 
   await prisma.paymentTransaction.create({
     data: {
       userId,
       provider: PaymentProviderType.RAZORPAY,
       providerOrderId: order.providerOrderId,
-      amountInr: plan.priceInr,
+      amountInr: Math.round(pricing.totalAmountInr),
+      baseAmountInr: pricing.baseAmountInr,
+      gstAmountInr: pricing.gstAmountInr,
+      gstPercent: pricing.gstPercent,
       status: 'CREATED',
     },
   });
 
   return {
     ...order,
+    pricing,
     plan: {
       code: plan.code,
       name: plan.name,

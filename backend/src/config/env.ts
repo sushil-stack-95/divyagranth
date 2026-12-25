@@ -28,6 +28,7 @@ const envSchema = z.object({
   RESEND_API_KEY: z.string().optional().default(''),
   EMAIL_FROM: z.string().default('DivyaGranth <support@sushilkumar.tech>'),
   WEB_APP_URL: z.string().default('https://divyagranth.vibears.in'),
+  GST_PERCENT: z.coerce.number().min(0).max(50).default(0),
 });
 
 const parsed = envSchema.safeParse(process.env);

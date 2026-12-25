@@ -29,10 +29,12 @@ const OFFER_META: Record<
   string,
   { originalPrice: number; badge: string; savingsText: string }
 > = {
+  TRIAL_7D: { originalPrice: 39, badge: '7-DAY TRIAL', savingsText: 'Try for 1 week' },
+  STARTER_30D: { originalPrice: 99, badge: 'STARTER PACK • 49% OFF', savingsText: 'Save ₹49' },
   MONTHLY: { originalPrice: 149, badge: 'WELCOME OFFER • 34% OFF', savingsText: 'Save ₹50' },
   QUARTERLY: { originalPrice: 399, badge: 'MOST POPULAR • 38% OFF', savingsText: 'Save ₹150' },
   YEARLY: { originalPrice: 999, badge: 'BEST VALUE • 30% OFF', savingsText: 'Save ₹300' },
-  UNLIMITED_MONTHLY: { originalPrice: 499, badge: 'NO LIMIT • UNLIMITED CREDITS', savingsText: 'Save ₹200' },
+  UNLIMITED_MONTHLY: { originalPrice: 499, badge: 'PRO • 25 AI MSGS/DAY', savingsText: 'Save ₹200' },
 };
 
 export function PremiumPlans({
@@ -200,17 +202,24 @@ export function PremiumPlans({
               )}
               <ul style={{ paddingLeft: 18, fontSize: 13, color: 'var(--muted)', lineHeight: 1.7 }}>
                 <li>
-                  {p.explanationAllowance >= 99999
-                    ? 'Unlimited AI Explanations, Jyotish Q&A & Reports'
-                    : `${p.explanationAllowance} AI Explanations / month`}
+                  <strong>{p.explanationAllowance} AI Credits</strong> ({p.durationDays} days)
                 </li>
+                <li>Daily AI Limit: <strong>{p.dailyAiLimit ?? 10} msgs/day</strong></li>
                 <li>
-                  {p.imageAllowance >= 99999
-                    ? 'Unlimited AI Quote Images / month'
-                    : `${p.imageAllowance} AI Quote Images / month`}
+                  Premium Granths:{' '}
+                  <strong>
+                    {p.maxPremiumPdfs && p.maxPremiumPdfs > 0
+                      ? `Up to ${p.maxPremiumPdfs} PDFs`
+                      : 'All Unlimited'}
+                  </strong>
                 </li>
-                <li>All Premium Granths & Audio</li>
-                <li>Ad-Free & Full Learning Tracker</li>
+                <li>{p.isAdFree === false ? 'Includes Standard Ads' : 'Ad-Free + Full Learning Tracker'}</li>
+                {p.gstPercent && p.gstPercent > 0 ? (
+                  <li>
+                    Base ₹{p.priceInr} + {p.gstPercent}% GST (₹{p.gstAmountInr}) ={' '}
+                    <strong>₹{p.totalAmountInr}</strong>
+                  </li>
+                ) : null}
               </ul>
               <button
                 className="btn"
@@ -218,7 +227,9 @@ export function PremiumPlans({
                 disabled={loadingCode === p.code}
                 onClick={() => handleUpgrade(p)}
               >
-                {loadingCode === p.code ? 'Starting Checkout...' : `Claim Offer ₹${p.priceInr}`}
+                {loadingCode === p.code
+                  ? 'Starting Checkout...'
+                  : `Get ${p.name} — ₹${p.totalAmountInr ?? p.priceInr}`}
               </button>
             </div>
           );

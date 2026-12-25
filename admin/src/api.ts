@@ -73,7 +73,7 @@ export interface DashboardStats {
 
 export interface SubscriptionPlan {
   id: string;
-  code: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
+  code: 'TRIAL_7D' | 'STARTER_30D' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY';
   name: string;
   priceInr: number;
   durationDays: number;
@@ -204,7 +204,7 @@ export const api = {
   getUsers: (q?: string) =>
     request<AdminUserItem[]>(`/admin/users${q ? `?q=${encodeURIComponent(q)}` : ''}`),
 
-  activateUserPlan: (userId: string, planCode: 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY') =>
+  activateUserPlan: (userId: string, planCode: 'TRIAL_7D' | 'STARTER_30D' | 'MONTHLY' | 'QUARTERLY' | 'YEARLY' | 'UNLIMITED_MONTHLY') =>
     request(`/admin/users/${userId}/subscription/activate`, {
       method: 'POST',
       body: JSON.stringify({ planCode }),
