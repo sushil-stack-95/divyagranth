@@ -1,8 +1,93 @@
+import type { AppLanguage } from './i18n';
+
 export interface SeoMeta {
   title: string;
   description: string;
   keywords: string;
   canonicalPath: string;
+}
+
+export const SITE_ORIGIN = 'https://divyagranth.vibears.in';
+
+export const SUPPORTED_SEO_LANGS: AppLanguage[] = ['en', 'hi', 'mr', 'gu', 'ta', 'te', 'bn'];
+
+const LANG_OG_LOCALE: Record<AppLanguage, string> = {
+  en: 'en_IN',
+  hi: 'hi_IN',
+  mr: 'mr_IN',
+  gu: 'gu_IN',
+  ta: 'ta_IN',
+  te: 'te_IN',
+  bn: 'bn_IN',
+};
+
+const REGIONAL_FONT_HREF: Partial<Record<AppLanguage, string>> = {
+  gu: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@400;600;700&display=swap',
+  ta: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;600;700&display=swap',
+  te: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&display=swap',
+  bn: 'https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;600;700&display=swap',
+};
+
+const LANG_SEO_LABELS: Record<AppLanguage, { suffix: string; keywords: string }> = {
+  en: {
+    suffix: '',
+    keywords: 'DivyaGranth, Bhagavad Gita, Hanuman Chalisa, Aarti, Rashifal, Sanatan Dharma',
+  },
+  hi: {
+    suffix: ' | हिन्दी',
+    keywords: 'दिव्यग्रंथ, भगवद गीता हिंदी, हनुमान चालीसा, आरती संग्रह, आज का राशिफल',
+  },
+  mr: {
+    suffix: ' | मराठी (Marathi)',
+    keywords: 'दिव्यग्रंथ मराठी, भगवद्गीता मराठी, हनुमान चालीसा मराठी, आरती संग्रह, राशीभविष्य',
+  },
+  gu: {
+    suffix: ' | ગુજરાતી (Gujarati)',
+    keywords: 'દિવ્યગ્રંથ ગુજરાતી, ભગવદ્ ગીતા ગુજરાતી, હનુમાન ચાલીસા, આરતી સંગ્રહ, આજનું રાશિફળ',
+  },
+  ta: {
+    suffix: ' | தமிழ் (Tamil)',
+    keywords: 'திவ்யகிரந்த் தமிழ், பகவத் கீதை தமிழ், அனுமன் சாலிசா, ஆரத்தி, இன்றைய ராசிபலன்',
+  },
+  te: {
+    suffix: ' | తెలుగు (Telugu)',
+    keywords: 'దివ్యగ్రంథ్ తెలుగు, భగవద్గీత తెలుగు, హనుమాన్ చాలీసా, ఆరతి, నేటి రాశి ఫలాలు',
+  },
+  bn: {
+    suffix: ' | বাংলা (Bengali)',
+    keywords: 'দিব্যগ্রন্থ বাংলা, ভগবদ্গীতা বাংলা, হনুমান চালিসা, আরতি সংগ্রহ, আজকের রাশিফল',
+  },
+};
+
+export function stripLangPrefix(pathname: string): { lang: AppLanguage | null; basePath: string } {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  const match = clean.match(/^\/(en|hi|mr|gu|ta|te|bn)(\/.*)?$/i);
+  if (!match) {
+    return { lang: null, basePath: clean };
+  }
+  const lang = match[1].toLowerCase() as AppLanguage;
+  const rest = match[2] ? match[2].replace(/\/+$/, '') || '/' : '/';
+  return { lang, basePath: rest };
+}
+
+export function buildLocalizedPath(basePath: string, lang: AppLanguage): string {
+  const normalizedBase = basePath.startsWith('/') ? basePath : `/${basePath}`;
+  if (lang === 'en') {
+    return normalizedBase;
+  }
+  return normalizedBase === '/' ? `/${lang}` : `/${lang}${normalizedBase}`;
+}
+
+export function ensureRegionalFontLoaded(lang: AppLanguage): void {
+  const href = REGIONAL_FONT_HREF[lang];
+  if (!href) return;
+  const id = `dg-font-${lang}`;
+  if (document.getElementById(id)) return;
+  const link = document.createElement('link');
+  link.id = id;
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.appendChild(link);
 }
 
 export const CATEGORY_SEO: Record<string, SeoMeta> = {
@@ -28,153 +113,201 @@ export const CATEGORY_SEO: Record<string, SeoMeta> = {
     canonicalPath: '/category/hanuman-chalisa',
   },
   mantra: {
-    title: 'पावन वैदिक मंत्र एवं नवग्रह बीज मंत्र | Mantra Sangrah Hindi & Sanskrit | DivyaGranth',
+    title: 'वैदिक एवं पौराणिक मंत्र संग्रह | Gayatri, Mahamrityunjaya & Navgraha Mantra PDF | DivyaGranth',
     description:
-      'Gayatri Mantra, Mahamrityunjaya Mantra, Navagraha Beej Mantra, Vishnu & Shakti Mantras with meaning & audio.',
-    keywords: 'वैदिक मंत्र, Gayatri Mantra Hindi me, Mahamrityunjaya Mantra, Navagraha Mantra, DivyaGranth',
+      'Read Gayatri Mantra, Mahamrityunjaya Mantra, Navgraha Stotra, Durga Saptashati Siddha Mantra & Shanti Mantras with Hindi meaning.',
+    keywords: 'मंत्र संग्रह, Gayatri Mantra Hindi me, Mahamrityunjaya Mantra PDF, Navgraha Mantra, Vedic Mantra, DivyaGranth',
     canonicalPath: '/category/mantra',
   },
   stotra: {
-    title: 'श्री शिव ताण्डव, राम रक्षा एवं आदित्य हृदय स्तोत्रम् | Stotra Sangrah PDF | DivyaGranth',
+    title: 'स्तोत्र एवं स्तुति संग्रह | Shiv Tandav, Vishnu Sahasranama & Aditya Hridaya PDF | DivyaGranth',
     description:
-      'Read Shiv Tandav Stotram, Ram Raksha Stotram, Mahishasura Mardini & Aditya Hridaya Stotram in Sanskrit & Hindi.',
-    keywords: 'स्तोत्र संग्रह, Shiv Tandav Stotram, Ram Raksha Stotram PDF, Aditya Hridaya Stotram, DivyaGranth',
+      'Read Shiv Tandav Stotram, Mahishasura Mardini, Vishnu Sahasranama, Aditya Hridaya Stotra & Kanakadhara Stotram PDF in Hindi.',
+    keywords: 'स्तोत्र संग्रह, Shiv Tandav Stotram PDF, Vishnu Sahasranama Hindi me, Aditya Hridaya Stotra, DivyaGranth',
     canonicalPath: '/category/stotra',
   },
   'vrat-katha': {
-    title: 'व्रत कथा संग्रह हिंदी में | Satyanarayan, Ekadashi, Pradosh & Somvar Vrat Katha PDF | DivyaGranth',
+    title: 'संपूर्ण व्रत कथा एवं पूजन विधि | Ekadashi, Satyanarayan, Karwa Chauth Katha PDF | DivyaGranth',
     description:
-      'Complete Vrat Katha PDFs in Hindi: Satyanarayan, Somvar Pradosh, Nirjala Ekadashi, Santoshi Mata, Karwa Chauth & Teej.',
-    keywords: 'व्रत कथा, Vrat Katha Hindi me, Satyanarayan Vrat Katha PDF, Ekadashi Vrat Katha, Pradosh Vrat, DivyaGranth',
+      'Read Ekadashi Vrat Katha, Shri Satyanarayan Katha, Pradosh Vrat, Somvar Vrat & Karwa Chauth Katha PDF in Hindi.',
+    keywords: 'व्रत कथा, Ekadashi Vrat Katha Hindi me, Satyanarayan Katha PDF, Pradosh Vrat, Vrat Katha Sangrah, DivyaGranth',
     canonicalPath: '/category/vrat-katha',
   },
   'festival-pooja-vidhi': {
-    title: 'संपूर्ण पूजा विधि एवं सामग्री PDF | Pooja Vidhi Hindi me — Rudrabhishek, Griha Pravesh | DivyaGranth',
+    title: 'त्योहार एवं संपूर्ण पूजा विधि | Diwali, Ganesh, Navratri, Griha Pravesh Pooja Vidhi PDF | DivyaGranth',
     description:
-      'Step-by-step Pooja Vidhi PDFs in Hindi: Shodashopachar, Rudrabhishek, Navagraha Havan, Griha Pravesh, Vastu, Vahan & Solah Sanskar.',
-    keywords: 'पूजा विधि, Pooja Vidhi Hindi me, Rudrabhishek Vidhi PDF, Griha Pravesh Pooja, Navagraha Shanti, DivyaGranth',
+      'Step-by-step Samagri & Vidhi for Ganesh Chaturthi, Diwali Lakshmi Pujan, Navratri Kalash Sthapana, Rudrabhishek & Griha Pravesh.',
+    keywords: 'पूजा विधि, Festival Pooja Vidhi Hindi me, Diwali Pujan Vidhi PDF, Navratri Kalash Sthapana, Rudrabhishek Vidhi, DivyaGranth',
     canonicalPath: '/category/festival-pooja-vidhi',
   },
   'daily-prayers': {
-    title: 'प्रातः एवं सायं दैनिक प्रार्थना | Daily Prayers & Shlokas for Morning & Students | DivyaGranth',
+    title: 'दैनिक प्रार्थना, संध्या वंदना एवं ध्यान | Daily Prayers, Surya Arghya & Shanti Path PDF | DivyaGranth',
     description:
-      'Daily morning Pratah Vandana, Bhojan Mantra, Sandhya Deep, Kshama Prarthana & Student Shlokas in Sanskrit & Hindi.',
-    keywords: 'दैनिक प्रार्थना, Morning Prayers Hindi me, Bhojan Mantra, Student Shlokas, Sandhya Vandana, DivyaGranth',
+      'Morning Kar Darshan, Pratah Smaran, Surya Arghya Vidhi, Sandhya Vandana, Bhojan Mantra & Ratri Shayan Prarthana.',
+    keywords: 'दैनिक प्रार्थना, Daily Prayers Hindi me, Pratah Smaran PDF, Surya Arghya Mantra, Sandhya Vandana, DivyaGranth',
     canonicalPath: '/category/daily-prayers',
   },
   'bhagavad-gita': {
-    title: 'श्रीमद्भगवद्गीता हिंदी में संपूर्ण | Bhagavad Gita Hindi me — All 18 Chapters PDF | DivyaGranth',
+    title: 'श्रीमद्भगवद्गीता सभी अध्याय हिंदी अर्थ सहित | Bhagavad Gita Hindi me PDF | DivyaGranth',
     description:
-      'Read complete 18-chapter Shrimad Bhagavad Gita in Hindi with shloka meaning, AI simple explanation & Satsang voice.',
-    keywords: 'श्रीमद्भगवद्गीता, Bhagavad Gita Hindi me, Bhagavad Gita All 18 Chapters PDF, Gita Chapter 2, Gita Chapter 12, DivyaGranth',
+      'Read Shrimad Bhagavad Gita chapters in Hindi & English with AI Shloka explanation, Sankhya Yoga, Karma Yoga, Bhakti Yoga & Gita Saar.',
+    keywords: 'भगवद्गीता हिंदी में, Bhagavad Gita Hindi me PDF, Gita Saar, Karma Yoga, Shrimad Bhagavad Gita, DivyaGranth',
     canonicalPath: '/category/bhagavad-gita',
   },
   'spiritual-books': {
-    title: 'आध्यात्मिक पुस्तकें हिंदी में | Ramcharitmanas, Chanakya Niti, Vidur Niti PDF | DivyaGranth',
+    title: 'आध्यात्मिक ग्रंथ एवं दर्शन | Upanishad, Ramcharitmanas, Yoga Sutras & Vivekananda PDF | DivyaGranth',
     description:
-      'Read Ramcharitmanas Balkand, Chanakya Niti, Vidur Niti, Shrimad Bhagavat Saar & Sant Dohavali PDFs online.',
-    keywords: 'आध्यात्मिक पुस्तकें, Chanakya Niti Hindi me, Vidur Niti PDF, Ramcharitmanas, Kabir Dohe, DivyaGranth',
+      'Explore Isha Upanishad, Patanjali Yoga Sutras, Ramcharitmanas Bal Kand, Narad Bhakti Sutra & Swami Vivekananda teachings.',
+    keywords: 'आध्यात्मिक ग्रंथ, Spiritual Books Hindi PDF, Upanishad Saar, Ramcharitmanas, Patanjali Yoga Sutra, DivyaGranth',
     canonicalPath: '/category/spiritual-books',
   },
   'other-devotional-books': {
-    title: 'दुर्गा सप्तशती, गंगा स्तुति, शनि देव एवं तुलसी पूजन PDF | Devotional Books | DivyaGranth',
+    title: 'अन्य भक्ति पुस्तकें एवं जीवन चरित्र | Tulsidas, Chanakya Niti & Sadhana Guide PDF | DivyaGranth',
     description:
-      'Read Siddha Kunjika Stotram, Ganga & Narmada Ashtak, Shani Dev Stotra & Tulsi Poojan PDFs.',
-    keywords: 'दुर्गा सप्तशती, Siddha Kunjika Stotram, Shani Dev Stotra, Ganga Stuti, Tulsi Poojan, DivyaGranth',
+      'Read Goswami Tulsidas Jeevan Charitra, Sampoorna Chanakya Niti, Tulsi Vivah Vidhi & Bhakti Sadhana guides on DivyaGranth.',
+    keywords: 'भक्ति पुस्तकें, Chanakya Niti Hindi PDF, Tulsidas Charitra, Devotional Books Hindi me, DivyaGranth',
     canonicalPath: '/category/other-devotional-books',
   },
 };
 
 export const PAGE_SEO: Record<string, SeoMeta> = {
   home: {
-    title: 'DivyaGranth – Daily Devotional Companion | गीता, हनुमान चालीसा, आरती, ज्योतिष एवं 3D नवग्रह',
+    title: 'DivyaGranth – Daily Devotional Companion | गीता, हनुमान चालीसा, आरती एवं राशिफल',
     description:
-      'Read Shrimad Bhagavad Gita, Hanuman Chalisa, Aarti, Bhajan & Pooja Vidhi PDFs in Hindi & English. Get AI Shloka Explanations, Free DOB Kundli, AI Palm Reading & 3D Navagraha on DivyaGranth.',
-    keywords:
-      'DivyaGranth, Bhagavad Gita Hindi me, Hanuman Chalisa PDF, Aarti Sangrah, Pooja Vidhi, Aaj ka Rashifal, Free Kundli Hindi me, Hast Rekha, 3D Navagraha',
+      'Read Bhagavad Gita, Hanuman Chalisa, Aarti, Bhajan, Vrat Katha & Pooja Vidhi in Hindi, Hinglish & English. AI Shloka explainer, Satsang audio & Daily Rashifal.',
+    keywords: 'DivyaGranth, Bhagavad Gita Hindi me, Hanuman Chalisa PDF, Aarti Sangrah, Aaj ka Rashifal, Bhajan, Sanatan Dharma',
     canonicalPath: '/',
   },
   granth: {
-    title: 'भक्ति पुस्तकालय — ६७+ ग्रंथ, आरती एवं पूजा विधि PDF | Granth Library Hindi me | DivyaGranth',
+    title: 'ग्रंथ पुस्तकालय | Devotional Granth Library – Gita, Hanuman Chalisa, Aarti & Pooja Vidhi PDF | DivyaGranth',
     description:
-      'Browse 67+ original devotional PDFs across 11 categories: Bhagavad Gita, Hanuman Chalisa, Aarti, Bhajan, Mantra, Stotra, Vrat Katha & Pooja Vidhi.',
-    keywords:
-      'Granth Library, Devotional PDFs Hindi me, Bhagavad Gita PDF, Hanuman Chalisa, Aarti, Pooja Vidhi PDF, DivyaGranth',
+      'Browse 50+ sacred PDFs across Aarti, Bhajan, Hanuman Chalisa, Mantra, Stotra, Vrat Katha, Pooja Vidhi & Bhagavad Gita in Hindi & English.',
+    keywords: 'Granth Library, Hindi Devotional PDF, Aarti PDF, Chalisa PDF, Vrat Katha Hindi me, Pooja Vidhi PDF, DivyaGranth',
     canonicalPath: '/granths',
   },
   jyotish: {
-    title: 'मुफ्त जन्म कुंडली, हस्तरेखा एवं 3D नवग्रह | Free Vedic Kundli, Palm Reading & Rashifal | DivyaGranth',
+    title: 'वैदिक ज्योतिष, कुंडली, हस्तरेखा एवं 3D नवग्रह | Vedic Jyotish, Kundli & Palm Reading | DivyaGranth',
     description:
-      'Calculate free Lahiri Ayanamsa DOB Birth Chart (with unknown birth time support), AI Palm Reading (Hast Rekha), Today & 7-Day Rashifal, and interactive 3D Navagraha.',
-    keywords:
-      'मुफ्त कुंडली, Free Kundli Hindi me, DOB Birth Chart, Hast Rekha AI, Palm Reading Online, 3D Navagraha, Aaj ka Rashifal, DivyaGranth',
+      'Get AI Vedic Kundli analysis by DOB, Hast Rekha (Palm Reading), interactive 3D Earth, Moon & Navagraha darshan, and Today + 7-Day Rashifal.',
+    keywords: 'Vedic Jyotish, Kundli Hindi me, Hast Rekha Palm Reading AI, Aaj ka Rashifal, 3D Navagraha, DivyaGranth',
     canonicalPath: '/jyotish',
   },
   create: {
-    title: 'AI Quote Image Studio | भक्ति सुविचार एवं श्लोक कार्ड बनाएं | DivyaGranth',
+    title: 'भक्ति कोट स्टूडियो | AI Devotional Quote Card & Wallpaper Maker | DivyaGranth',
     description:
-      'Create devotional WhatsApp & Instagram quote cards with AI backgrounds and crisp Devanagari & English typography.',
-    keywords: 'Devotional Quote Maker, Shloka Image Creator, Bhakti Status Hindi me, AI Quote Studio, DivyaGranth',
+      'Create & share beautiful Bhagavad Gita Shloka cards, Hanuman Chalisa quotes & daily Suvichar wallpapers with short links.',
+    keywords: 'Quote Studio, Gita Quote Maker, Hindi Suvichar Card, Devotional Wallpaper, DivyaGranth',
     canonicalPath: '/quote-studio',
   },
   bhajan: {
-    title: 'भजन, आरती एवं मंत्र ऑडियो | Bhajan & Aarti Satsang Audio Player | DivyaGranth',
+    title: 'भजन एवं सत्संग ऑडियो | Bhajan, Aarti & Mantra Audio Player | DivyaGranth',
     description:
-      'Listen to soothing Aarti, Bhajan & Vedic Mantra Satsang audio with offline playback & favorites.',
-    keywords: 'Bhajan Audio, Aarti Player, Gayatri Mantra Audio, Satsang Audio Hindi me, DivyaGranth',
+      'Listen to soothing Bhajans, Aarti, Hanuman Chalisa & Vedic Mantras with background Satsang audio playback.',
+    keywords: 'Bhajan Audio, Aarti MP3, Hanuman Chalisa Audio, Mantra Chanting, Satsang Player, DivyaGranth',
     canonicalPath: '/bhajan',
   },
   tracker: {
-    title: 'दैनिक साधना एवं स्वाध्याय ट्रैकर | Daily Reading Streak & Sadhana Tracker | DivyaGranth',
+    title: 'साधना और रीडिंग स्ट्रीक ट्रैकर | Daily Sadhana & Reading Tracker | DivyaGranth',
     description:
-      'Track your daily scripture reading minutes, shlokas learned, and spiritual habit streaks.',
-    keywords: 'Sadhana Tracker, Daily Gita Reading Streak, Bhakti Habit Tracker, DivyaGranth',
+      'Track your daily Gita reading streak, mantra jaap, pages read, and spiritual consistency on DivyaGranth.',
+    keywords: 'Sadhana Tracker, Reading Streak, Daily Bhakti Habit, DivyaGranth',
     canonicalPath: '/tracker',
   },
   premium: {
-    title: 'DivyaGranth Plans — ₹20 Trial, ₹50 Starter, ₹99 Monthly & ₹299 AI Jyotish Pro | DivyaGranth',
+    title: 'दिव्यग्रंथ प्रीमियम प्लान्स | DivyaGranth Premium Plans – AI Credits, Ad-Free & Full Library',
     description:
-      'Choose affordable devotional & AI Jyotish plans starting at ₹20 (7-Day Trial) and ₹99/month Ad-Free with Razorpay.',
-    keywords: 'DivyaGranth Premium, Bhakti App Plans, AI Jyotish Pro Plan, DivyaGranth',
+      'Unlock unlimited Granth PDFs, AI Shloka explanations, Vedic Jyotish Kundli & Hast Rekha readings, and ad-free devotional experience.',
+    keywords: 'DivyaGranth Premium, AI Jyotish Plan, Ad-Free Bhakti App, DivyaGranth Plans',
     canonicalPath: '/plans',
   },
   notes: {
-    title: 'मेरे भक्ति नोट्स एवं वॉइस नोट्स | My Saved Reading Notes | DivyaGranth',
-    description: 'View, search, voice-dictate, and download all your saved scripture reading notes.',
-    keywords: 'Reading Notes, Voice Notes Hindi, Granth Notes, DivyaGranth',
+    title: 'मेरे सेव किए हुए नोट्स एवं वॉइस नोट्स | My Saved & Voice Reading Notes | DivyaGranth',
+    description:
+      'View, download, and manage your personal page notes and voice-transcribed spiritual insights across all Granths.',
+    keywords: 'Reading Notes, Voice Notes Bhakti, Saved Granth Notes, DivyaGranth',
     canonicalPath: '/notes',
   },
   personal: {
-    title: 'व्यक्तिगत PDF पुस्तकालय | Personal PDF Reader with AI Explain | DivyaGranth',
-    description: 'Upload and read your personal devotional PDFs with bookmarks, notes, and AI shloka explanation.',
-    keywords: 'Personal PDF Reader, AI Book Explainer, Hindi PDF Reader, DivyaGranth',
+    title: 'पर्सनल पीडीएफ लाइब्रेरी | Personal PDF Reader with AI Explain Simply | DivyaGranth',
+    description:
+      'Open and read your own devotional PDFs privately in the browser with bookmarks, dark mode, and AI explanations.',
+    keywords: 'Personal PDF Reader, Private Granth Reader, AI PDF Explainer, DivyaGranth',
     canonicalPath: '/personal',
   },
   profile: {
-    title: 'प्रोफ़ाइल, क्रेडिट ट्रैकर एवं रेफरल | Profile & AI Credit Wallet | DivyaGranth',
-    description: 'Manage your DivyaGranth profile, AI Credit Tracker, and 10+25 Referral rewards.',
-    keywords: 'DivyaGranth Profile, AI Credit Tracker, Bhakti Referral, DivyaGranth',
+    title: 'प्रोफाइल एवं रेफरल क्रेडिट्स | Profile & AI Credit Tracker | DivyaGranth',
+    description:
+      'Manage your DivyaGranth profile, AI credit usage, referral rewards, and preferred regional language.',
+    keywords: 'DivyaGranth Profile, AI Credits, Referral Rewards',
     canonicalPath: '/profile',
   },
   admin: {
-    title: 'Admin Portal | DivyaGranth',
-    description: 'DivyaGranth Admin Portal.',
-    keywords: 'DivyaGranth Admin',
+    title: 'Admin Portal & Demo Login | DivyaGranth',
+    description: 'DivyaGranth Admin Portal and Demo User access.',
+    keywords: 'DivyaGranth Admin, Demo Login',
     canonicalPath: '/admin',
   },
 };
 
-export function applySeoMeta(meta: SeoMeta) {
-  document.title = meta.title;
-  const setMeta = (selector: string, attr: string, val: string) => {
-    const el = document.querySelector(selector);
-    if (el) el.setAttribute(attr, val);
-  };
-  const canonicalUrl = `https://divyagranth.vibears.in${meta.canonicalPath}`;
-  setMeta('meta[name="description"]', 'content', meta.description);
-  setMeta('meta[name="keywords"]', 'content', meta.keywords);
-  setMeta('meta[property="og:title"]', 'content', meta.title);
-  setMeta('meta[property="og:description"]', 'content', meta.description);
-  setMeta('meta[property="og:url"]', 'content', canonicalUrl);
-  setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+function upsertMeta(selector: string, attrName: 'name' | 'property', attrVal: string, content: string): void {
+  let el = document.querySelector<HTMLMetaElement>(selector);
+  if (!el) {
+    el = document.createElement('meta');
+    el.setAttribute(attrName, attrVal);
+    document.head.appendChild(el);
+  }
+  el.setAttribute('content', content);
+}
+
+function upsertHreflangLinks(basePath: string): void {
+  const existing = document.querySelectorAll('link[rel="alternate"][hreflang]');
+  existing.forEach((el) => el.remove());
+
+  const cleanBase = basePath.startsWith('/') ? basePath : `/${basePath}`;
+
+  const xDefault = document.createElement('link');
+  xDefault.rel = 'alternate';
+  xDefault.setAttribute('hreflang', 'x-default');
+  xDefault.href = `${SITE_ORIGIN}${cleanBase}`;
+  document.head.appendChild(xDefault);
+
+  for (const lang of SUPPORTED_SEO_LANGS) {
+    const link = document.createElement('link');
+    link.rel = 'alternate';
+    link.setAttribute('hreflang', `${lang}-IN`);
+    link.href = `${SITE_ORIGIN}${buildLocalizedPath(cleanBase, lang)}`;
+    document.head.appendChild(link);
+  }
+}
+
+export function applySeoMeta(meta: SeoMeta, lang: AppLanguage = 'en'): void {
+  const basePath = meta.canonicalPath.startsWith('/') ? meta.canonicalPath : `/${meta.canonicalPath}`;
+  const localizedPath = buildLocalizedPath(basePath, lang);
+  const fullUrl = `${SITE_ORIGIN}${localizedPath}`;
+  const langMeta = LANG_SEO_LABELS[lang] || LANG_SEO_LABELS.en;
+  const localizedTitle = langMeta.suffix && !meta.title.includes(langMeta.suffix) ? `${meta.title}${langMeta.suffix}` : meta.title;
+  const localizedKeywords = `${meta.keywords}, ${langMeta.keywords}`;
+
+  document.documentElement.lang = lang;
+  ensureRegionalFontLoaded(lang);
+
+  document.title = localizedTitle;
+  upsertMeta('meta[name="description"]', 'name', 'description', meta.description);
+  upsertMeta('meta[name="keywords"]', 'name', 'keywords', localizedKeywords);
+  upsertMeta('meta[property="og:title"]', 'property', 'og:title', localizedTitle);
+  upsertMeta('meta[property="og:description"]', 'property', 'og:description', meta.description);
+  upsertMeta('meta[property="og:url"]', 'property', 'og:url', fullUrl);
+  upsertMeta('meta[property="og:locale"]', 'property', 'og:locale', LANG_OG_LOCALE[lang] || 'hi_IN');
+  upsertMeta('meta[name="twitter:title"]', 'name', 'twitter:title', localizedTitle);
+  upsertMeta('meta[name="twitter:description"]', 'name', 'twitter:description', meta.description);
+
+  let canonicalEl = document.querySelector<HTMLLinkElement>('link[rel="canonical"]');
+  if (!canonicalEl) {
+    canonicalEl = document.createElement('link');
+    canonicalEl.rel = 'canonical';
+    document.head.appendChild(canonicalEl);
+  }
+  canonicalEl.setAttribute('href', fullUrl);
+
+  upsertHreflangLinks(basePath);
 }

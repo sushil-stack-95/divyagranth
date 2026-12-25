@@ -16,10 +16,16 @@ if (fs.existsSync(workerSrc)) {
 }
 
 await esbuild.build({
-  entryPoints: ['src/main.tsx'],
+  entryPoints: { bundle: 'src/main.tsx' },
   bundle: true,
-  outfile: 'dist/bundle.js',
+  splitting: true,
+  format: 'esm',
+  outdir: 'dist',
+  entryNames: '[name]',
+  chunkNames: 'chunks/[name]-[hash]',
   minify: true,
+  treeShaking: true,
   sourcemap: true,
+  target: ['es2020'],
   loader: { '.tsx': 'tsx', '.ts': 'ts' },
 });

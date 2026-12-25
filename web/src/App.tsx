@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, useEffect, useRef, useState } from 'react';
 import {
   Bookmark,
   Category,
@@ -13,15 +13,9 @@ import {
   webApi,
 } from './api';
 import { AdBanner } from './components/AdBanner';
-import { BhajanPlayer } from './components/BhajanPlayer';
-import { DevotionalPdfReader, ReaderTheme } from './components/DevotionalPdfReader';
+import type { ReaderTheme } from './components/DevotionalPdfReader';
 import { FloatingAstroChat } from './components/FloatingAstroChat';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
-import { JyotishStudio } from './components/JyotishStudio';
-import { LearningTracker } from './components/LearningTracker';
-import { PremiumPlans } from './components/PremiumPlans';
-import { QuoteStudio } from './components/QuoteStudio';
-import { RashifalDetailPage } from './components/RashifalDetailPage';
 import {
   AppLanguage,
   getStoredLanguage,
@@ -29,7 +23,21 @@ import {
   setStoredLanguage,
   TRANSLATIONS,
 } from './i18n';
-import { applySeoMeta, CATEGORY_SEO, PAGE_SEO } from './seo';
+import { applySeoMeta, buildLocalizedPath, CATEGORY_SEO, PAGE_SEO, stripLangPrefix } from './seo';
+
+const BhajanPlayer = React.lazy(() => import('./components/BhajanPlayer').then((m) => ({ default: m.BhajanPlayer })));
+const DevotionalPdfReader = React.lazy(() =>
+  import('./components/DevotionalPdfReader').then((m) => ({ default: m.DevotionalPdfReader })),
+);
+const JyotishStudio = React.lazy(() => import('./components/JyotishStudio').then((m) => ({ default: m.JyotishStudio })));
+const LearningTracker = React.lazy(() =>
+  import('./components/LearningTracker').then((m) => ({ default: m.LearningTracker })),
+);
+const PremiumPlans = React.lazy(() => import('./components/PremiumPlans').then((m) => ({ default: m.PremiumPlans })));
+const QuoteStudio = React.lazy(() => import('./components/QuoteStudio').then((m) => ({ default: m.QuoteStudio })));
+const RashifalDetailPage = React.lazy(() =>
+  import('./components/RashifalDetailPage').then((m) => ({ default: m.RashifalDetailPage })),
+);
 
 type Page =
   | 'home'
@@ -140,11 +148,20 @@ export function App() {
     page?: number;
   } | null>(null);
 
+  function pushLocalizedPath(basePath: string, langOverride?: AppLanguage) {
+    const targetPath = buildLocalizedPath(basePath, langOverride || appLang);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState({}, '', targetPath);
+    }
+  }
+
   function changeAppLanguage(nextLang: AppLanguage) {
     setAppLang(nextLang);
     setStoredLanguage(nextLang);
     if (nextLang === 'en') setAiLang('en');
     else if (nextLang === 'hi') setAiLang('hi');
+    const { basePath } = stripLangPrefix(window.location.pathname);
+    pushLocalizedPath(basePath, nextLang);
   }
 
   useEffect(() => {
@@ -165,7 +182,11 @@ export function App() {
     }
 
     const syncRouteFromPathname = (pathname: string) => {
-      const cleanPath = pathname.replace(/\/+$/, '') || '/';
+      const { lang: urlLang, basePath: cleanPath } = stripLangPrefix(pathname);
+      if (urlLang) {
+        setAppLang(urlLang);
+        setStoredLanguage(urlLang);
+      }
       const rashiMatch = cleanPath.match(/^\/rashifal\/([a-z-]+)$/i);
       if (rashiMatch?.[1]) {
         setSelectedRashiSlug(rashiMatch[1].toLowerCase());
@@ -269,46 +290,55 @@ export function App() {
 
   useEffect(() => {
     if (sharedLandingQuote) {
-      applySeoMeta({
-        title: `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`,
-        description: `${sharedLandingQuote.quote.slice(0, 140)} — Read & share sacred quotes on DivyaGranth.`,
-        keywords: 'DivyaGranth quote, Bhagavad Gita shloka, Hindi motivational quote, Sanatan Dharma',
-        canonicalPath: window.location.pathname || '/',
-      });
+      applySeoMeta(
+        {
+          title: `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`,
+          description: `${sharedLandingQuote.quote.slice(0, 140)} — Read & share sacred quotes on DivyaGranth.`,
+          keywords: 'DivyaGranth quote, Bhagavad Gita shloka, Hindi motivational quote, Sanatan Dharma',
+          canonicalPath: stripLangPrefix(window.location.pathname).basePath || '/',
+        },
+        appLang,
+      );
       return;
     }
 
     if (page === 'reader' && activeBook) {
-      applySeoMeta({
-        title: `${activeBook.title} (Page ${currentPage}) | DivyaGranth`,
-        description: `Read ${activeBook.title} online in Hindi & English with AI explanation & voice notes on DivyaGranth.`,
-        keywords: `${activeBook.title}, DivyaGranth PDF reader, Hindi Granth online`,
-        canonicalPath: '/granths',
-      });
+      applySeoMeta(
+        {
+          title: `${activeBook.title} (Page ${currentPage}) | DivyaGranth`,
+          description: `Read ${activeBook.title} online in Hindi & English with AI explanation & voice notes on DivyaGranth.`,
+          keywords: `${activeBook.title}, DivyaGranth PDF reader, Hindi Granth online`,
+          canonicalPath: '/granths',
+        },
+        appLang,
+      );
       return;
     }
 
     if (page === 'rashifal') {
       const capSign = selectedRashiSlug.charAt(0).toUpperCase() + selectedRashiSlug.slice(1);
-      applySeoMeta({
-        title: `${capSign} Rashifal Today & Next 7 Days (${capSign} राशिफल) | DivyaGranth`,
-        description: `Read detailed ${capSign} Rashifal for today and next 7 days (Career, Love, Health, Lucky Color, Number & Vedic Mantra) in Hindi & English on DivyaGranth.`,
-        keywords: `${capSign} Rashifal today, ${capSign} राशिफल, Aaj ka ${capSign} rashifal, weekly ${capSign} horoscope, DivyaGranth`,
-        canonicalPath: `/rashifal/${selectedRashiSlug}`,
-      });
+      applySeoMeta(
+        {
+          title: `${capSign} Rashifal Today & Next 7 Days (${capSign} राशिफल) | DivyaGranth`,
+          description: `Read detailed ${capSign} Rashifal for today and next 7 days (Career, Love, Health, Lucky Color, Number & Vedic Mantra) in Hindi & English on DivyaGranth.`,
+          keywords: `${capSign} Rashifal today, ${capSign} राशिफल, Aaj ka ${capSign} rashifal, weekly ${capSign} horoscope, DivyaGranth`,
+          canonicalPath: `/rashifal/${selectedRashiSlug}`,
+        },
+        appLang,
+      );
       return;
     }
 
     if (page === 'granth' && selectedCat) {
       const activeCat = categories.find((c) => c.id === selectedCat);
       if (activeCat && CATEGORY_SEO[activeCat.slug]) {
-        applySeoMeta(CATEGORY_SEO[activeCat.slug]);
+        applySeoMeta(CATEGORY_SEO[activeCat.slug], appLang);
         return;
       }
     }
 
-    applySeoMeta(PAGE_SEO[page] || PAGE_SEO.home);
-  }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug, selectedCat, categories]);
+    applySeoMeta(PAGE_SEO[page] || PAGE_SEO.home, appLang);
+  }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug, selectedCat, categories, appLang]);
 
   useEffect(() => {
     if (user?.email?.toLowerCase() !== 'demo@bhaktiapp.local') {
@@ -851,7 +881,7 @@ export function App() {
               setPage('home');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+              pushLocalizedPath('/');
             }}
           >
             {t.navHome}
@@ -863,7 +893,7 @@ export function App() {
               setSelectedCat('');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/granths') window.history.pushState({}, '', '/granths');
+              pushLocalizedPath('/granths');
             }}
           >
             {t.navGranth}
@@ -874,7 +904,7 @@ export function App() {
               setPage('jyotish');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/jyotish') window.history.pushState({}, '', '/jyotish');
+              pushLocalizedPath('/jyotish');
             }}
           >
             🔮 Jyotish &amp; 3D
@@ -885,7 +915,7 @@ export function App() {
               setPage('create');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/quote-studio') window.history.pushState({}, '', '/quote-studio');
+              pushLocalizedPath('/quote-studio');
             }}
           >
             Quote Studio
@@ -896,7 +926,7 @@ export function App() {
               setPage('bhajan');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/bhajan') window.history.pushState({}, '', '/bhajan');
+              pushLocalizedPath('/bhajan');
             }}
           >
             Bhajan
@@ -907,7 +937,7 @@ export function App() {
               setPage('premium');
               setMoreMenuOpen(false);
               setProfileMenuOpen(false);
-              if (window.location.pathname !== '/plans') window.history.pushState({}, '', '/plans');
+              pushLocalizedPath('/plans');
             }}
           >
             Premium
@@ -952,7 +982,7 @@ export function App() {
                   onClick={() => {
                     setPage('personal');
                     setMoreMenuOpen(false);
-                    if (window.location.pathname !== '/personal') window.history.pushState({}, '', '/personal');
+                    pushLocalizedPath('/personal');
                   }}
                 >
                   📄 {t.navPersonal}
@@ -964,7 +994,7 @@ export function App() {
                   onClick={() => {
                     setPage('tracker');
                     setMoreMenuOpen(false);
-                    if (window.location.pathname !== '/tracker') window.history.pushState({}, '', '/tracker');
+                    pushLocalizedPath('/tracker');
                   }}
                 >
                   📊 Sadhana Tracker
@@ -976,7 +1006,7 @@ export function App() {
                   onClick={() => {
                     setPage('notes');
                     setMoreMenuOpen(false);
-                    if (window.location.pathname !== '/notes') window.history.pushState({}, '', '/notes');
+                    pushLocalizedPath('/notes');
                     void loadAllNotes();
                   }}
                 >
@@ -1172,6 +1202,7 @@ export function App() {
       </header>
 
       <main className="container">
+        <Suspense fallback={<div className="card" style={{ textAlign: 'center', padding: 32 }}>ॐ Loading DivyaGranth...</div>}>
         {demoSecondsLeft !== null && (
           <div
             style={{
@@ -1345,9 +1376,7 @@ export function App() {
                 className={`chip ${!selectedCat ? 'active' : ''}`}
                 onClick={() => {
                   setSelectedCat('');
-                  if (window.location.pathname !== '/granths') {
-                    window.history.pushState({}, '', '/granths');
-                  }
+                  pushLocalizedPath('/granths');
                 }}
               >
                 {t.allCategories}
@@ -1358,10 +1387,7 @@ export function App() {
                   className={`chip ${selectedCat === c.id ? 'active' : ''}`}
                   onClick={() => {
                     setSelectedCat(c.id);
-                    const nextPath = `/category/${c.slug}`;
-                    if (window.location.pathname !== nextPath) {
-                      window.history.pushState({}, '', nextPath);
-                    }
+                    pushLocalizedPath(`/category/${c.slug}`);
                   }}
                 >
                   {c.name}
@@ -1446,7 +1472,7 @@ export function App() {
               onOpenRashi={(slug) => {
                 setSelectedRashiSlug(slug);
                 setPage('rashifal');
-                window.history.pushState({}, '', `/rashifal/${slug}`);
+                pushLocalizedPath(`/rashifal/${slug}`);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
             />
@@ -1460,12 +1486,12 @@ export function App() {
               signSlug={selectedRashiSlug}
               onSelectSign={(slug) => {
                 setSelectedRashiSlug(slug);
-                window.history.pushState({}, '', `/rashifal/${slug}`);
+                pushLocalizedPath(`/rashifal/${slug}`);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
               onBackToJyotish={() => {
                 setPage('jyotish');
-                window.history.pushState({}, '', '/jyotish');
+                pushLocalizedPath('/jyotish');
               }}
               onShareRashifal={(q, src) => openShareQuote(q, src)}
             />
@@ -2121,6 +2147,7 @@ export function App() {
             )}
           </div>
         )}
+        </Suspense>
       </main>
 
       {welcomeOfferOpen && (
