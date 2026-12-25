@@ -10,6 +10,8 @@ interface FloatingAstroChatProps {
   onRequireAuth: () => void;
   onOpenJyotish: () => void;
   onCreditsUpdated: () => void;
+  askLabel?: string;
+  closeLabel?: string;
 }
 
 const QUICK_QUESTIONS = [
@@ -22,6 +24,8 @@ export function FloatingAstroChat({
   onRequireAuth,
   onOpenJyotish,
   onCreditsUpdated,
+  askLabel = 'Ask AI Jyotish',
+  closeLabel = 'Close Jyotish',
 }: FloatingAstroChatProps) {
   const [open, setOpen] = useState(false);
   const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>('hi');
@@ -324,7 +328,7 @@ export function FloatingAstroChat({
         }}
       >
         <span style={{ fontSize: 18 }}>🔮</span>
-        <span>{open ? 'Close Jyotish' : 'Ask AI Jyotish'}</span>
+        <span>{open ? closeLabel : askLabel}</span>
       </button>
     </>
   );

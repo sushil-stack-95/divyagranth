@@ -907,7 +907,7 @@ export function App() {
               pushLocalizedPath('/jyotish');
             }}
           >
-            🔮 Jyotish &amp; 3D
+            {t.navJyotish}
           </button>
           <button
             className={`nav-pill ${page === 'create' ? 'active' : ''}`}
@@ -918,7 +918,7 @@ export function App() {
               pushLocalizedPath('/quote-studio');
             }}
           >
-            Quote Studio
+            {t.navQuoteStudio}
           </button>
           <button
             className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`}
@@ -929,7 +929,7 @@ export function App() {
               pushLocalizedPath('/bhajan');
             }}
           >
-            Bhajan
+            {t.navBhajan}
           </button>
           <button
             className={`nav-pill ${page === 'premium' ? 'active' : ''}`}
@@ -940,7 +940,7 @@ export function App() {
               pushLocalizedPath('/plans');
             }}
           >
-            Premium
+            {t.navPremium}
           </button>
           {activeBook && (
             <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => { setPage('reader'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
@@ -955,7 +955,7 @@ export function App() {
                 setMoreMenuOpen((o) => !o);
               }}
             >
-              More ▾
+              {t.navMore}
             </button>
             {moreMenuOpen && (
               <div
@@ -997,7 +997,7 @@ export function App() {
                     pushLocalizedPath('/tracker');
                   }}
                 >
-                  📊 Sadhana Tracker
+                  📊 {t.navTracker}
                 </button>
                 <button
                   type="button"
@@ -1010,7 +1010,7 @@ export function App() {
                     void loadAllNotes();
                   }}
                 >
-                  📝 My Notes
+                  📝 {t.navNotes}
                 </button>
               </div>
             )}
@@ -1265,7 +1265,7 @@ export function App() {
                 {homeContent?.dailyShloka?.sanskritText ?? 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।'}
               </h2>
               <p style={{ color: 'var(--muted)', margin: 0 }}>
-                {appLang === 'en'
+                {appLang === 'en' || appLang === 'ta' || appLang === 'te'
                   ? homeContent?.dailyShloka?.meaningEn ?? t.dailyShlokaMeaning
                   : homeContent?.dailyShloka?.meaningHi ?? t.dailyShlokaMeaning}
               </p>
@@ -1285,7 +1285,7 @@ export function App() {
                       )
                     }
                   >
-                    🔗 Share Shloka
+                    {t.shareShlokaBtn}
                   </button>
                 </div>
               )}
@@ -1304,33 +1304,33 @@ export function App() {
               <div className="card">
                 <h3 style={{ marginTop: 0 }}>{t.libraryCardTitle}</h3>
                 <p style={{ color: 'var(--muted)' }}>{t.libraryCardDesc}</p>
-                <button className="btn" onClick={() => setPage('granth')}>
+                <button className="btn" onClick={() => { setPage('granth'); pushLocalizedPath('/granths'); }}>
                   {t.openLibraryBtn}
                 </button>
               </div>
               <div className="card">
-                <h3 style={{ marginTop: 0 }}>Bhajan & Aarti</h3>
+                <h3 style={{ marginTop: 0 }}>{t.bhajanCardTitle}</h3>
                 <p style={{ color: 'var(--muted)' }}>
-                  Listen to Aarti, Bhajan & Mantra audio with offline download and listening tracker.
+                  {t.bhajanCardDesc}
                 </p>
-                <button className="btn" onClick={() => setPage('bhajan')}>
-                  Open Bhajan & Aarti
+                <button className="btn" onClick={() => { setPage('bhajan'); pushLocalizedPath('/bhajan'); }}>
+                  {t.openBhajanBtn}
                 </button>
               </div>
               <div className="card">
-                <h3 style={{ marginTop: 0 }}>Learning Tracker</h3>
+                <h3 style={{ marginTop: 0 }}>{t.trackerCardTitle}</h3>
                 <p style={{ color: 'var(--muted)' }}>
-                  Track daily reading goals, streaks, and weekly/monthly sadhana progress.
+                  {t.trackerCardDesc}
                 </p>
-                <button className="btn" onClick={() => setPage('tracker')}>
-                  View Tracker
+                <button className="btn" onClick={() => { setPage('tracker'); pushLocalizedPath('/tracker'); }}>
+                  {t.viewTrackerBtn}
                 </button>
               </div>
             </div>
 
             {homeContent?.festivals && homeContent.festivals.length > 0 && (
               <div className="card">
-                <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>Upcoming Festivals & Vrat</h3>
+                <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>{t.upcomingFestivalsTitle}</h3>
                 {homeContent.festivals.map((f) => (
                   <div key={f.id} style={{ padding: '8px 0', borderBottom: '1px solid var(--border)' }}>
                     <strong>{f.name}</strong>{' '}
@@ -2690,7 +2690,9 @@ export function App() {
       )}
       <FloatingAstroChat
         onRequireAuth={() => setAuthModalOpen(true)}
-        onOpenJyotish={() => setPage('jyotish')}
+        onOpenJyotish={() => { setPage('jyotish'); pushLocalizedPath('/jyotish'); }}
+        askLabel={t.askAiJyotishBtn}
+        closeLabel={t.closeJyotishBtn}
         onCreditsUpdated={async () => {
           try {
             const [refreshed, tracker] = await Promise.all([webApi.getProfile(), webApi.getAiCredits()]);
