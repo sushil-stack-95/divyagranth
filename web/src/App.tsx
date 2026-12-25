@@ -1183,18 +1183,19 @@ export function App() {
             onChange={(e) => changeAppLanguage(e.target.value as AppLanguage)}
             style={{
               width: 'auto',
-              padding: '6px 10px',
+              maxWidth: 135,
+              padding: '5px 8px',
               borderRadius: 999,
               background: 'rgba(255,249,239,0.15)',
               color: '#FFF9EF',
               border: '1px solid rgba(255,249,239,0.35)',
               fontWeight: 600,
-              fontSize: 13,
+              fontSize: 12,
             }}
           >
             {LANGUAGE_OPTIONS.map((opt) => (
               <option key={opt.code} value={opt.code} style={{ color: '#30251F' }}>
-                {opt.nativeLabel} ({opt.label})
+                {opt.nativeLabel}
               </option>
             ))}
           </select>
