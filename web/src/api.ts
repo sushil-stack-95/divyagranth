@@ -19,8 +19,14 @@ async function req<T>(path: string, options: RequestInit = {}): Promise<T> {
       ...(options.headers as Record<string, string> | undefined),
     },
   });
-  const json = await res.json();
-  if (!res.ok || !json.success) {
+  const rawText = await res.text();
+  let json: { success?: boolean; data?: T; error?: { message?: string } } | null = null;
+  try {
+    json = rawText ? (JSON.parse(rawText) as { success?: boolean; data?: T; error?: { message?: string } }) : null;
+  } catch {
+    throw new Error(`Server returned unexpected response (HTTP ${res.status}). Please ensure API is updated.`);
+  }
+  if (!res.ok || !json?.success) {
     throw new Error(json?.error?.message || `Request failed (${res.status})`);
   }
   return json.data as T;
