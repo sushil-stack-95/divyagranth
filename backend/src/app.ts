@@ -7,6 +7,7 @@ import { prisma } from './config/prisma';
 import { errorHandler } from './middleware/errorHandler';
 import { adminRouter } from './modules/admin/admin.routes';
 import { aiRouter } from './modules/ai/ai.routes';
+import { astrologyRouter } from './modules/astrology/astrology.routes';
 import { audioRouter } from './modules/audio/audio.routes';
 import { authRouter } from './modules/auth/auth.routes';
 import { contentRouter } from './modules/content/content.routes';
@@ -66,6 +67,7 @@ export function createApp() {
   app.use('/api/v1/audio', audioRouter);
   app.use('/api/v1/content', contentRouter);
   app.use('/api/v1/ai', aiRouter);
+  app.use('/api/v1/astrology', astrologyRouter);
   app.use('/api/v1/quotes', quotesRouter);
   app.use('/api/v1/tts', ttsRouter);
   app.use('/api/v1/payments', paymentsRouter);

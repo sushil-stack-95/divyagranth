@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import request from 'supertest';
+import { createApp } from '../src/app';
+
+const app = createApp();
+
+describe('Astrology & Jyotish API', () => {
+  it('GET /api/v1/astrology/rashifal returns 12 rashis', async () => {
+    const res = await request(app).get('/api/v1/astrology/rashifal');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.items.length, 12);
+  });
+
+  it('POST /api/v1/astrology/birth-chart computes deterministic Vedic chart', async () => {
+    const res = await request(app)
+      .post('/api/v1/astrology/birth-chart')
+      .send({ name: 'Sushil', dob: '1995-07-05', tob: '10:30', place: 'New Delhi' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.lagna.available, true);
+    assert.equal(res.body.data.planets.length, 7);
+    assert.ok(res.body.data.rashi.en);
+    assert.ok(res.body.data.nakshatra);
+    assert.ok(res.body.data.currentMahadasha);
+  });
+
+  it('POST /api/v1/astrology/birth-chart falls back to Chandra Lagna when timeUnknown is true', async () => {
+    const res = await request(app)
+      .post('/api/v1/astrology/birth-chart')
+      .send({ name: 'Sushil', dob: '1995-07-05', timeUnknown: true, place: 'Mumbai' });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.lagna.available, false);
+    assert.equal(res.body.data.lagna.rashiEn, res.body.data.rashi.en);
+  });
+});

@@ -15,6 +15,7 @@ import { AdBanner } from './components/AdBanner';
 import { BhajanPlayer } from './components/BhajanPlayer';
 import { DevotionalPdfReader, ReaderTheme } from './components/DevotionalPdfReader';
 import { GoogleSignInButton } from './components/GoogleSignInButton';
+import { JyotishStudio } from './components/JyotishStudio';
 import { LearningTracker } from './components/LearningTracker';
 import { PremiumPlans } from './components/PremiumPlans';
 import { QuoteStudio } from './components/QuoteStudio';
@@ -32,6 +33,7 @@ type Page =
   | 'personal'
   | 'create'
   | 'bhajan'
+  | 'jyotish'
   | 'tracker'
   | 'notes'
   | 'premium'
@@ -209,6 +211,7 @@ export function App() {
       personal: 'Personal PDF Library – Upload & Read Sacred Books | DivyaGranth',
       create: 'AI Quote Image Studio – Create Devotional Shloka Cards | DivyaGranth',
       bhajan: 'Bhajan, Aarti & Mantra Satsang Audio | DivyaGranth',
+      jyotish: 'Jyotish Kundli, Hast Rekha & Daily Rashifal | DivyaGranth',
       tracker: 'Sadhana & Reading Streak Tracker | DivyaGranth',
       notes: 'My Saved & Voice Reading Notes | DivyaGranth',
       premium: 'DivyaGranth Premium Plans – AI Explanations & Sacred Library',
@@ -715,6 +718,9 @@ export function App() {
           <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => setPage('bhajan')}>
             Bhajan & Aarti
           </button>
+          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => setPage('jyotish')}>
+            Jyotish & Palm
+          </button>
           <button className={`nav-pill ${page === 'tracker' ? 'active' : ''}`} onClick={() => setPage('tracker')}>
             Tracker
           </button>
@@ -977,6 +983,19 @@ export function App() {
         {page === 'bhajan' && (
           <>
             <BhajanPlayer onRequireAuth={() => setAuthModalOpen(true)} />
+            <AdBanner isPremium={isPremium} />
+          </>
+        )}
+
+        {page === 'jyotish' && (
+          <>
+            <JyotishStudio
+              onRequireAuth={() => setAuthModalOpen(true)}
+              onCreditsUpdated={async () => {
+                const refreshed = await webApi.getProfile();
+                setUser(refreshed);
+              }}
+            />
             <AdBanner isPremium={isPremium} />
           </>
         )}

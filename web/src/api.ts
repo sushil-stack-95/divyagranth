@@ -323,4 +323,71 @@ export const webApi = {
       docId?: string | null;
       pageNumber?: number | null;
     }>(`/quotes/${encodeURIComponent(code)}`),
+
+  getDailyRashifal: () =>
+    req<{
+      date: string;
+      items: Array<{
+        rashiEn: string;
+        rashiHi: string;
+        lord: string;
+        guidanceHi: string;
+        guidanceEn: string;
+        luckyColor: string;
+        luckyNumber: number;
+      }>;
+    }>('/astrology/rashifal'),
+
+  getBirthChart: (payload: {
+    name: string;
+    dob: string;
+    tob?: string;
+    timeUnknown?: boolean;
+    place?: string;
+  }) =>
+    req<{
+      name: string;
+      dob: string;
+      tob: string;
+      place: string;
+      ayanamsa: number;
+      rashi: { en: string; hi: string; lord: string; degree: number };
+      sunSign: { en: string; hi: string; lord: string; degree: number };
+      lagna: { available: boolean; note: string; rashiEn: string; rashiHi: string; degree: number };
+      nakshatra: string;
+      pada: number;
+      currentMahadasha: string;
+      planets: Array<{ planet: string; longitude: number; rashiEn: string; rashiHi: string; degree: number }>;
+    }>('/astrology/birth-chart', { method: 'POST', body: JSON.stringify(payload) }),
+
+  analyzePalm: (payload: { imageDataUrl: string; hand: 'left' | 'right'; language: 'hi' | 'en' | 'hinglish' }) =>
+    req<{
+      valid: boolean;
+      message?: string;
+      lines?: { life_line?: string; heart_line?: string; head_line?: string; fate_line?: string };
+      reading?: { personality?: string; career_wealth?: string; love_marriage?: string; health_energy?: string };
+      strengths?: string[];
+      guidance?: string;
+    }>('/astrology/palm-reading', { method: 'POST', body: JSON.stringify(payload) }),
+
+  askAstrologer: (payload: {
+    question: string;
+    language: 'hi' | 'en' | 'hinglish';
+    chartSummary: string;
+    palmSummary?: string;
+  }) =>
+    req<{ answer: string; remainingCredits: number }>('/astrology/ask', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
+  generateCombinedAstroReport: (payload: {
+    language: 'hi' | 'en' | 'hinglish';
+    chartSummary: string;
+    palmSummary?: string;
+  }) =>
+    req<{ report: string; remainingCredits: number }>('/astrology/combined-report', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
 };
