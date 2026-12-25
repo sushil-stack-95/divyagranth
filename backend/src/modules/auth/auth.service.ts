@@ -21,10 +21,11 @@ function hashToken(token: string): string {
 
 function signTokens(userId: string, email: string, roles: RoleName[]) {
   const isDemo = email.toLowerCase() === 'demo@bhaktiapp.local';
+  const accessTtl = env.JWT_ACCESS_EXPIRES_IN === '15m' ? '30d' : env.JWT_ACCESS_EXPIRES_IN;
   const accessToken = jwt.sign(
     { sub: userId, email, roles },
     env.JWT_ACCESS_SECRET,
-    { expiresIn: (isDemo ? '10m' : env.JWT_ACCESS_EXPIRES_IN) as jwt.SignOptions['expiresIn'] },
+    { expiresIn: (isDemo ? '10m' : accessTtl) as jwt.SignOptions['expiresIn'] },
   );
 
   const refreshToken = jwt.sign(

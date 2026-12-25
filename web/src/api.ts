@@ -462,4 +462,10 @@ export const webApi = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  recordPageView: (visitorId: string, path: string) =>
+    req<{ totalViews: number; todayViews: number; liveUsers: number }>('/content/page-view', {
+      method: 'POST',
+      body: JSON.stringify({ visitorId, path }),
+    }),
 };

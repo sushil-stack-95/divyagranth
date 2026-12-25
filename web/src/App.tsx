@@ -84,6 +84,7 @@ export function App() {
   const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
   const [selectedCat, setSelectedCat] = useState<string>('');
   const [pendingCatSlug, setPendingCatSlug] = useState<string | null>(null);
+  const [pageStats, setPageStats] = useState<{ totalViews: number; todayViews: number; liveUsers: number } | null>(null);
   const [language, setLanguage] = useState<string>('');
   const [search, setSearch] = useState('');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -275,7 +276,12 @@ export function App() {
             webApi.getAiCredits().then(setCreditTracker).catch(() => {}),
           ]);
         })
-        .catch(() => setWebToken(null));
+        .catch((err) => {
+          const msg = err instanceof Error ? err.message.toLowerCase() : '';
+          if (msg.includes('401') || msg.includes('expired') || msg.includes('invalid') || msg.includes('unauthorized')) {
+            setWebToken(null);
+          }
+        });
     }
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
@@ -340,6 +346,18 @@ export function App() {
 
     applySeoMeta(PAGE_SEO[page] || PAGE_SEO.home, appLang);
   }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug, selectedCat, categories, appLang]);
+
+  useEffect(() => {
+    let vid = localStorage.getItem('dg_visitor_id');
+    if (!vid) {
+      vid = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+      localStorage.setItem('dg_visitor_id', vid);
+    }
+    webApi
+      .recordPageView(vid, window.location.pathname)
+      .then(setPageStats)
+      .catch(() => {});
+  }, [page, selectedCat, selectedRashiSlug]);
 
   useEffect(() => {
     if (user?.email?.toLowerCase() !== 'demo@bhaktiapp.local') {
@@ -2696,6 +2714,45 @@ export function App() {
           </div>
         </div>
       )}
+      <footer
+        style={{
+          marginTop: 28,
+          padding: '14px 16px 76px',
+          borderTop: '1px solid var(--border)',
+          textAlign: 'center',
+          fontSize: 12.5,
+          color: 'var(--muted)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: 12,
+        }}
+      >
+        <span>{t.brand} • Sanatan Digital Granth &amp; Vedic Jyotish</span>
+        {pageStats && (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 10,
+              padding: '4px 12px',
+              borderRadius: 999,
+              background: 'rgba(114, 44, 50, 0.08)',
+              border: '1px solid var(--border)',
+              color: 'var(--maroon)',
+              fontWeight: 600,
+            }}
+          >
+            <span>👁️ Total Views: {pageStats.totalViews.toLocaleString()}</span>
+            <span>•</span>
+            <span>📅 Today: {pageStats.todayViews.toLocaleString()}</span>
+            <span>•</span>
+            <span>🟢 Live: {pageStats.liveUsers}</span>
+          </span>
+        )}
+      </footer>
+
       <FloatingAstroChat
         onRequireAuth={() => setAuthModalOpen(true)}
         onOpenJyotish={() => { setPage('jyotish'); pushLocalizedPath('/jyotish'); }}
