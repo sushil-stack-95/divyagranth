@@ -29,6 +29,7 @@ import {
   setStoredLanguage,
   TRANSLATIONS,
 } from './i18n';
+import { applySeoMeta, CATEGORY_SEO, PAGE_SEO } from './seo';
 
 type Page =
   | 'home'
@@ -73,6 +74,7 @@ export function App() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
   const [selectedCat, setSelectedCat] = useState<string>('');
+  const [pendingCatSlug, setPendingCatSlug] = useState<string | null>(null);
   const [language, setLanguage] = useState<string>('');
   const [search, setSearch] = useState('');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -162,17 +164,50 @@ export function App() {
       setWelcomeOfferOpen(false);
     }
 
-    const rashiMatch = window.location.pathname.match(/^\/rashifal\/([a-z-]+)\/?$/i);
-    if (rashiMatch?.[1]) {
-      setSelectedRashiSlug(rashiMatch[1].toLowerCase());
-      setPage('rashifal');
-      setWelcomeOfferOpen(false);
-    }
+    const syncRouteFromPathname = (pathname: string) => {
+      const cleanPath = pathname.replace(/\/+$/, '') || '/';
+      const rashiMatch = cleanPath.match(/^\/rashifal\/([a-z-]+)$/i);
+      if (rashiMatch?.[1]) {
+        setSelectedRashiSlug(rashiMatch[1].toLowerCase());
+        setPage('rashifal');
+        setWelcomeOfferOpen(false);
+        return;
+      }
+      const catMatch = cleanPath.match(/^\/category\/([a-z0-9-]+)$/i);
+      if (catMatch?.[1]) {
+        setPendingCatSlug(catMatch[1].toLowerCase());
+        setPage('granth');
+        setWelcomeOfferOpen(false);
+        return;
+      }
+      const routeToPage: Record<string, Page> = {
+        '/': 'home',
+        '/granths': 'granth',
+        '/jyotish': 'jyotish',
+        '/quote-studio': 'create',
+        '/bhajan': 'bhajan',
+        '/tracker': 'tracker',
+        '/plans': 'premium',
+        '/notes': 'notes',
+        '/personal': 'personal',
+        '/profile': 'profile',
+        '/admin': 'admin',
+      };
+      if (routeToPage[cleanPath]) {
+        setPage(routeToPage[cleanPath]);
+        if (cleanPath === '/granths') {
+          setSelectedCat('');
+          setPendingCatSlug(null);
+        }
+        if (cleanPath !== '/') {
+          setWelcomeOfferOpen(false);
+        }
+      }
+    };
 
-    if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
-      setPage('admin');
-      setWelcomeOfferOpen(false);
-    }
+    syncRouteFromPathname(window.location.pathname);
+    const onPopState = () => syncRouteFromPathname(window.location.pathname);
+    window.addEventListener('popstate', onPopState);
 
     const pathMatch = window.location.pathname.match(/^\/q\/([A-Za-z0-9]+)\/?$/);
     const shortCodeParam = pathMatch?.[1] || params.get('q')?.trim();
@@ -220,44 +255,60 @@ export function App() {
         })
         .catch(() => setWebToken(null));
     }
+    return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
   useEffect(() => {
-    const titleMap: Record<Page, string> = {
-      home: 'DivyaGranth – Daily Devotional Companion | Gita, Hanuman Chalisa, Aarti & Bhajan',
-      granth: 'Devotional Granth Library – Bhagavad Gita, Hanuman Chalisa & Aarti PDFs | DivyaGranth',
-      personal: 'Personal PDF Library – Upload & Read Sacred Books | DivyaGranth',
-      create: 'AI Quote Image Studio – Create Devotional Shloka Cards | DivyaGranth',
-      bhajan: 'Bhajan, Aarti & Mantra Satsang Audio | DivyaGranth',
-      jyotish: 'Jyotish Kundli, Hast Rekha & Daily Rashifal | DivyaGranth',
-      rashifal: `${selectedRashiSlug.charAt(0).toUpperCase() + selectedRashiSlug.slice(1)} Rashifal Today & Next 7 Days | DivyaGranth`,
-      tracker: 'Sadhana & Reading Streak Tracker | DivyaGranth',
-      notes: 'My Saved & Voice Reading Notes | DivyaGranth',
-      premium: 'DivyaGranth Premium Plans – AI Explanations & Sacred Library',
-      admin: 'Admin Portal & Demo Login | DivyaGranth',
-      reader: activeBook ? `${activeBook.title} (Page ${currentPage}) | DivyaGranth` : 'PDF Reader | DivyaGranth',
-      profile: 'Profile & Referral Credits | DivyaGranth',
-    };
-    document.title = sharedLandingQuote
-      ? `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`
-      : titleMap[page];
-    const canonicalEl = document.querySelector('link[rel="canonical"]');
-    if (canonicalEl) {
-      canonicalEl.setAttribute(
-        'href',
-        page === 'rashifal'
-          ? `https://divyagranth.vibears.in/rashifal/${selectedRashiSlug}`
-          : 'https://divyagranth.vibears.in/',
-      );
+    if (!pendingCatSlug || categories.length === 0) return;
+    const match = categories.find((c) => c.slug.toLowerCase() === pendingCatSlug);
+    if (match) {
+      setSelectedCat(match.id);
     }
-    const metaDesc = document.querySelector('meta[name="description"]');
-    if (metaDesc && page === 'rashifal') {
-      metaDesc.setAttribute(
-        'content',
-        `Read detailed ${selectedRashiSlug.toUpperCase()} Rashifal for today and next 7 days (Career, Love, Health, Lucky Color, Number & Vedic Mantra) on DivyaGranth.`,
-      );
+    setPendingCatSlug(null);
+  }, [pendingCatSlug, categories]);
+
+  useEffect(() => {
+    if (sharedLandingQuote) {
+      applySeoMeta({
+        title: `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`,
+        description: `${sharedLandingQuote.quote.slice(0, 140)} — Read & share sacred quotes on DivyaGranth.`,
+        keywords: 'DivyaGranth quote, Bhagavad Gita shloka, Hindi motivational quote, Sanatan Dharma',
+        canonicalPath: window.location.pathname || '/',
+      });
+      return;
     }
-  }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug]);
+
+    if (page === 'reader' && activeBook) {
+      applySeoMeta({
+        title: `${activeBook.title} (Page ${currentPage}) | DivyaGranth`,
+        description: `Read ${activeBook.title} online in Hindi & English with AI explanation & voice notes on DivyaGranth.`,
+        keywords: `${activeBook.title}, DivyaGranth PDF reader, Hindi Granth online`,
+        canonicalPath: '/granths',
+      });
+      return;
+    }
+
+    if (page === 'rashifal') {
+      const capSign = selectedRashiSlug.charAt(0).toUpperCase() + selectedRashiSlug.slice(1);
+      applySeoMeta({
+        title: `${capSign} Rashifal Today & Next 7 Days (${capSign} राशिफल) | DivyaGranth`,
+        description: `Read detailed ${capSign} Rashifal for today and next 7 days (Career, Love, Health, Lucky Color, Number & Vedic Mantra) in Hindi & English on DivyaGranth.`,
+        keywords: `${capSign} Rashifal today, ${capSign} राशिफल, Aaj ka ${capSign} rashifal, weekly ${capSign} horoscope, DivyaGranth`,
+        canonicalPath: `/rashifal/${selectedRashiSlug}`,
+      });
+      return;
+    }
+
+    if (page === 'granth' && selectedCat) {
+      const activeCat = categories.find((c) => c.id === selectedCat);
+      if (activeCat && CATEGORY_SEO[activeCat.slug]) {
+        applySeoMeta(CATEGORY_SEO[activeCat.slug]);
+        return;
+      }
+    }
+
+    applySeoMeta(PAGE_SEO[page] || PAGE_SEO.home);
+  }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug, selectedCat, categories]);
 
   useEffect(() => {
     if (user?.email?.toLowerCase() !== 'demo@bhaktiapp.local') {
@@ -794,22 +845,71 @@ export function App() {
           </span>
         </div>
         <nav className="nav-links" style={{ position: 'relative' }}>
-          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => { setPage('home'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'home' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('home');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/') window.history.pushState({}, '', '/');
+            }}
+          >
             {t.navHome}
           </button>
-          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => { setPage('granth'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'granth' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('granth');
+              setSelectedCat('');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/granths') window.history.pushState({}, '', '/granths');
+            }}
+          >
             {t.navGranth}
           </button>
-          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => { setPage('jyotish'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('jyotish');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/jyotish') window.history.pushState({}, '', '/jyotish');
+            }}
+          >
             🔮 Jyotish &amp; 3D
           </button>
-          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => { setPage('create'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'create' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('create');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/quote-studio') window.history.pushState({}, '', '/quote-studio');
+            }}
+          >
             Quote Studio
           </button>
-          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => { setPage('bhajan'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('bhajan');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/bhajan') window.history.pushState({}, '', '/bhajan');
+            }}
+          >
             Bhajan
           </button>
-          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => { setPage('premium'); setMoreMenuOpen(false); setProfileMenuOpen(false); }}>
+          <button
+            className={`nav-pill ${page === 'premium' ? 'active' : ''}`}
+            onClick={() => {
+              setPage('premium');
+              setMoreMenuOpen(false);
+              setProfileMenuOpen(false);
+              if (window.location.pathname !== '/plans') window.history.pushState({}, '', '/plans');
+            }}
+          >
             Premium
           </button>
           {activeBook && (
@@ -849,7 +949,11 @@ export function App() {
                   type="button"
                   className="btn btn-secondary"
                   style={{ textAlign: 'left', fontSize: 13 }}
-                  onClick={() => { setPage('personal'); setMoreMenuOpen(false); }}
+                  onClick={() => {
+                    setPage('personal');
+                    setMoreMenuOpen(false);
+                    if (window.location.pathname !== '/personal') window.history.pushState({}, '', '/personal');
+                  }}
                 >
                   📄 {t.navPersonal}
                 </button>
@@ -857,7 +961,11 @@ export function App() {
                   type="button"
                   className="btn btn-secondary"
                   style={{ textAlign: 'left', fontSize: 13 }}
-                  onClick={() => { setPage('tracker'); setMoreMenuOpen(false); }}
+                  onClick={() => {
+                    setPage('tracker');
+                    setMoreMenuOpen(false);
+                    if (window.location.pathname !== '/tracker') window.history.pushState({}, '', '/tracker');
+                  }}
                 >
                   📊 Sadhana Tracker
                 </button>
@@ -868,6 +976,7 @@ export function App() {
                   onClick={() => {
                     setPage('notes');
                     setMoreMenuOpen(false);
+                    if (window.location.pathname !== '/notes') window.history.pushState({}, '', '/notes');
                     void loadAllNotes();
                   }}
                 >
@@ -1232,14 +1341,28 @@ export function App() {
             </div>
 
             <div className="chips">
-              <button className={`chip ${!selectedCat ? 'active' : ''}`} onClick={() => setSelectedCat('')}>
+              <button
+                className={`chip ${!selectedCat ? 'active' : ''}`}
+                onClick={() => {
+                  setSelectedCat('');
+                  if (window.location.pathname !== '/granths') {
+                    window.history.pushState({}, '', '/granths');
+                  }
+                }}
+              >
                 {t.allCategories}
               </button>
               {categories.map((c) => (
                 <button
                   key={c.id}
                   className={`chip ${selectedCat === c.id ? 'active' : ''}`}
-                  onClick={() => setSelectedCat(c.id)}
+                  onClick={() => {
+                    setSelectedCat(c.id);
+                    const nextPath = `/category/${c.slug}`;
+                    if (window.location.pathname !== nextPath) {
+                      window.history.pushState({}, '', nextPath);
+                    }
+                  }}
                 >
                   {c.name}
                 </button>
@@ -1342,7 +1465,7 @@ export function App() {
               }}
               onBackToJyotish={() => {
                 setPage('jyotish');
-                window.history.pushState({}, '', '/');
+                window.history.pushState({}, '', '/jyotish');
               }}
               onShareRashifal={(q, src) => openShareQuote(q, src)}
             />

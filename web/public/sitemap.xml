@@ -1,10 +1,27 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://divyagranth.vibears.in/</loc>
-    <changefreq>daily</changefreq>
-    <priority>1.0</priority>
-  </url>
+  <url><loc>https://divyagranth.vibears.in/</loc><changefreq>daily</changefreq><priority>1.0</priority></url>
+  <url><loc>https://divyagranth.vibears.in/granths</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
+  <url><loc>https://divyagranth.vibears.in/jyotish</loc><changefreq>daily</changefreq><priority>0.95</priority></url>
+  <url><loc>https://divyagranth.vibears.in/quote-studio</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://divyagranth.vibears.in/bhajan</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+  <url><loc>https://divyagranth.vibears.in/tracker</loc><changefreq>weekly</changefreq><priority>0.75</priority></url>
+  <url><loc>https://divyagranth.vibears.in/plans</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>
+
+  <!-- 11 Devotional Categories -->
+  <url><loc>https://divyagranth.vibears.in/category/aarti</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/bhajan</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/hanuman-chalisa</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/mantra</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/stotra</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/vrat-katha</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/festival-pooja-vidhi</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/daily-prayers</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/bhagavad-gita</loc><changefreq>weekly</changefreq><priority>0.95</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/spiritual-books</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+  <url><loc>https://divyagranth.vibears.in/category/other-devotional-books</loc><changefreq>weekly</changefreq><priority>0.85</priority></url>
+
+  <!-- 12 Vedic Rashifal SEO Pages -->
   <url><loc>https://divyagranth.vibears.in/rashifal/aries</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://divyagranth.vibears.in/rashifal/taurus</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
   <url><loc>https://divyagranth.vibears.in/rashifal/gemini</loc><changefreq>daily</changefreq><priority>0.9</priority></url>
