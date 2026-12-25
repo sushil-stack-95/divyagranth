@@ -362,6 +362,7 @@ export const webApi = {
     req<{
       date: string;
       items: Array<{
+        slug?: string;
         rashiEn: string;
         rashiHi: string;
         lord: string;
@@ -371,6 +372,32 @@ export const webApi = {
         luckyNumber: number;
       }>;
     }>('/astrology/rashifal'),
+
+  getDetailedRashifal: (sign: string, lang: 'hi' | 'en' | 'hinglish' = 'hi') =>
+    req<{
+      slug: string;
+      rashiEn: string;
+      rashiHi: string;
+      lord: string;
+      date: string;
+      language: 'hi' | 'en' | 'hinglish';
+      today: {
+        overview: string;
+        careerFinance: string;
+        loveFamily: string;
+        healthEnergy: string;
+        luckyColor: string;
+        luckyNumber: number;
+        remedyMantra: string;
+      };
+      weekly: {
+        summary: string;
+        bestDays: string;
+        cautionDays: string;
+        days: Array<{ day: string; focus: string; guidance: string }>;
+      };
+      source: 'ai' | 'deterministic';
+    }>(`/astrology/rashifal/${encodeURIComponent(sign)}?lang=${lang}`),
 
   getBirthChart: (payload: {
     name: string;

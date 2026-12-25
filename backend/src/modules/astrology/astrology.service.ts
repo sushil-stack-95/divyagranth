@@ -80,6 +80,7 @@ export function getDailyRashifal() {
     items: RASHIS.map((r, idx) => {
       const snippet = DAILY_GUIDANCE_SNIPPETS[(daySeed + idx) % DAILY_GUIDANCE_SNIPPETS.length];
       return {
+        slug: r.en.toLowerCase(),
         rashiEn: r.en,
         rashiHi: r.hi,
         lord: r.lord,
@@ -90,6 +91,173 @@ export function getDailyRashifal() {
       };
     }),
   };
+}
+
+export interface DetailedRashifalResult {
+  slug: string;
+  rashiEn: string;
+  rashiHi: string;
+  lord: string;
+  date: string;
+  language: 'hi' | 'en' | 'hinglish';
+  today: {
+    overview: string;
+    careerFinance: string;
+    loveFamily: string;
+    healthEnergy: string;
+    luckyColor: string;
+    luckyNumber: number;
+    remedyMantra: string;
+  };
+  weekly: {
+    summary: string;
+    bestDays: string;
+    cautionDays: string;
+    days: Array<{ day: string; focus: string; guidance: string }>;
+  };
+  source: 'ai' | 'deterministic';
+}
+
+const detailedRashifalCache = new Map<string, DetailedRashifalResult>();
+
+function buildFallbackDetailedRashifal(
+  rashi: (typeof RASHIS)[number],
+  dateStr: string,
+  language: 'hi' | 'en' | 'hinglish',
+  daySeed: number,
+): DetailedRashifalResult {
+  const snippet = DAILY_GUIDANCE_SNIPPETS[(daySeed + rashi.index) % DAILY_GUIDANCE_SNIPPETS.length];
+  const isHi = language === 'hi';
+  const dayNames = ['Day 1 (Today)', 'Day 2', 'Day 3', 'Day 4', 'Day 5', 'Day 6', 'Day 7'];
+  const dayDates = dayNames.map((_, i) => {
+    const d = new Date(Date.now() + i * 86400000);
+    return d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
+  });
+
+  return {
+    slug: rashi.en.toLowerCase(),
+    rashiEn: rashi.en,
+    rashiHi: rashi.hi,
+    lord: rashi.lord,
+    date: dateStr,
+    language,
+    today: {
+      overview: isHi
+        ? `${rashi.hi} राशि के जातकों के लिए आज का दिन ${snippet.hi} ग्रह स्वामी ${rashi.lord} की ऊर्जा सकारात्मक निर्णय लेने में सहायक रहेगी।`
+        : `Today brings steady clarity for ${rashi.en} (${rashi.hi}). ${snippet.en} Your ruling planet ${rashi.lord} supports calm, purposeful action.`,
+      careerFinance: isHi
+        ? 'कार्यक्षेत्र में धैर्य और अनुशासन से प्रगति होगी। अनावश्यक खर्च से बचें और महत्वपूर्ण दस्तावेज ध्यान से पढ़ें।'
+        : 'Steady progress at work through disciplined planning. Avoid impulsive spending and review important commitments carefully.',
+      loveFamily: isHi
+        ? 'परिवार और जीवनसाथी के साथ संवाद मधुर रखें। बड़ों के मार्गदर्शन से मन को शांति मिलेगी।'
+        : 'Warm, patient communication strengthens family and partner bonds. Elders offer helpful perspective.',
+      healthEnergy: isHi
+        ? 'हल्का योग, प्राणायाम और पर्याप्त जल सेवन से ऊर्जा बनी रहेगी। समय पर विश्राम करें।'
+        : 'Light stretching, pranayama, and hydration keep your energy balanced. Prioritize restful sleep.',
+      luckyColor: snippet.color,
+      luckyNumber: snippet.number,
+      remedyMantra: isHi
+        ? `प्रातः स्नान के बाद ${rashi.lord} ग्रह का स्मरण करें और गायत्री मंत्र का ११ बार जप करें।`
+        : `Remember your ruling planet ${rashi.lord} in the morning and chant Gayatri Mantra 11 times for clarity.`,
+    },
+    weekly: {
+      summary: isHi
+        ? `आगामी ७ दिन ${rashi.hi} राशि वालों के लिए संतुलित प्रगति, नए संपर्क और आत्मविश्वास बढ़ाने वाले रहेंगे।`
+        : `The next 7 days favor steady growth, meaningful conversations, and mindful decision-making for ${rashi.en}.`,
+      bestDays: `${dayDates[1]}, ${dayDates[4]}`,
+      cautionDays: `${dayDates[2]}`,
+      days: dayDates.map((dt, idx) => {
+        const s = DAILY_GUIDANCE_SNIPPETS[(daySeed + rashi.index + idx) % DAILY_GUIDANCE_SNIPPETS.length];
+        return {
+          day: dt,
+          focus: idx % 3 === 0 ? 'Career & Focus' : idx % 3 === 1 ? 'Family & Harmony' : 'Health & Peace',
+          guidance: isHi ? s.hi : s.en,
+        };
+      }),
+    },
+    source: 'deterministic',
+  };
+}
+
+export async function getDetailedRashiRashifal(
+  signSlug: string,
+  language: 'hi' | 'en' | 'hinglish' = 'hi',
+): Promise<DetailedRashifalResult> {
+  const normalized = signSlug.trim().toLowerCase();
+  const rashi = RASHIS.find((r) => r.en.toLowerCase() === normalized);
+  if (!rashi) {
+    throw new AppError(404, 'Rashi not found', 'NOT_FOUND');
+  }
+
+  const istNow = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const dateStr = istNow.toISOString().slice(0, 10);
+  const daySeed = istNow.getUTCFullYear() * 1000 + istNow.getUTCMonth() * 32 + istNow.getUTCDate();
+  const cacheKey = `${dateStr}_${rashi.en.toLowerCase()}_${language}`;
+
+  const cached = detailedRashifalCache.get(cacheKey);
+  if (cached) return cached;
+
+  const fallback = buildFallbackDetailedRashifal(rashi, dateStr, language, daySeed);
+  if (!env.OPENROUTER_API_KEY || env.NODE_ENV === 'test') {
+    detailedRashifalCache.set(cacheKey, fallback);
+    return fallback;
+  }
+
+  try {
+    const config = await prisma.aIModelConfig.findUnique({ where: { requestType: AIRequestType.EXPLAIN } });
+    const modelId = config?.modelId || 'openai/gpt-4.1-mini';
+    const langLabel =
+      language === 'hi' ? 'Hindi (Devanagari)' : language === 'hinglish' ? 'Hinglish' : 'English';
+
+    const dayLabels = fallback.weekly.days.map((d) => d.day).join(', ');
+    const aiRes = await callOpenRouterText({
+      modelId,
+      systemPrompt: `You are a Vedic Astrologer writing SEO-friendly, warm, practical Daily & 7-Day Rashifal in ${langLabel}. Return ONLY valid JSON (no markdown fences) matching:
+{
+  "today": {
+    "overview": "3-4 lines",
+    "careerFinance": "2-3 lines",
+    "loveFamily": "2-3 lines",
+    "healthEnergy": "2 lines (non-medical)",
+    "luckyColor": "Color name",
+    "luckyNumber": 5,
+    "remedyMantra": "1 short mantra/upay"
+  },
+  "weekly": {
+    "summary": "3 lines for next 7 days",
+    "bestDays": "e.g. Mon, Thu",
+    "cautionDays": "e.g. Wed",
+    "days": [{"day": "...", "focus": "Career/Love/Health", "guidance": "1-2 lines"}]
+  }
+}`,
+      userPrompt: `Write Today (${dateStr}) & Next 7 Days (${dayLabels}) Rashifal for ${rashi.hi} (${rashi.en}, Lord: ${rashi.lord}) in ${langLabel}. Include all 7 days in weekly.days.`,
+      maxTokens: 1300,
+    });
+
+    const cleaned = aiRes.content.replace(/^```(?:json)?\s*/i, '').replace(/```$/i, '').trim();
+    const parsed = JSON.parse(cleaned) as Partial<DetailedRashifalResult>;
+    if (parsed.today && parsed.weekly && Array.isArray(parsed.weekly.days)) {
+      const result: DetailedRashifalResult = {
+        slug: rashi.en.toLowerCase(),
+        rashiEn: rashi.en,
+        rashiHi: rashi.hi,
+        lord: rashi.lord,
+        date: dateStr,
+        language,
+        today: { ...fallback.today, ...parsed.today },
+        weekly: { ...fallback.weekly, ...parsed.weekly },
+        source: 'ai',
+      };
+      if (detailedRashifalCache.size > 100) detailedRashifalCache.clear();
+      detailedRashifalCache.set(cacheKey, result);
+      return result;
+    }
+  } catch {
+    // Fallback gracefully
+  }
+
+  detailedRashifalCache.set(cacheKey, fallback);
+  return fallback;
 }
 
 export async function analyzePalmReading(

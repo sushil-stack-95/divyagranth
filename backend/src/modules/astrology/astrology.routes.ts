@@ -8,6 +8,7 @@ import {
   askAstrologerAI,
   generateCombinedReport,
   getDailyRashifal,
+  getDetailedRashiRashifal,
   resolvePlaceCoordinates,
 } from './astrology.service';
 import { calculateVedicBirthChart, INDIAN_CITIES } from './vedic.calculator';
@@ -64,6 +65,18 @@ astrologyRouter.get('/cities', (_req: Request, res: Response) => {
 
 astrologyRouter.get('/rashifal', (_req: Request, res: Response) => {
   res.json({ success: true, data: getDailyRashifal() });
+});
+
+astrologyRouter.get('/rashifal/:sign', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const langParam = String(req.query.lang || 'hi').toLowerCase();
+    const language =
+      langParam === 'en' || langParam === 'hinglish' ? (langParam as 'en' | 'hinglish') : 'hi';
+    const data = await getDetailedRashiRashifal(String(req.params.sign || ''), language);
+    res.json({ success: true, data });
+  } catch (err) {
+    next(err);
+  }
 });
 
 astrologyRouter.post(

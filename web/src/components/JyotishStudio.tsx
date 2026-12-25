@@ -5,6 +5,7 @@ import { Navagraha3D } from './Navagraha3D';
 interface JyotishStudioProps {
   onRequireAuth: () => void;
   onCreditsUpdated: () => void;
+  onOpenRashi?: (slug: string) => void;
 }
 
 type BirthChartData = Awaited<ReturnType<typeof webApi.getBirthChart>>;
@@ -44,7 +45,7 @@ async function compressImageFile(file: File): Promise<string> {
   });
 }
 
-export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudioProps) {
+export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: JyotishStudioProps) {
   const [subTab, setSubTab] = useState<'kundli' | 'palm' | 'report' | 'rashifal' | '3d'>('kundli');
   const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>('hi');
   const [error, setError] = useState<string | null>(null);
@@ -588,20 +589,41 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
 
       {subTab === 'rashifal' && rashifal && (
         <div className="grid">
-          {rashifal.items.map((item) => (
-            <div className="card" key={item.rashiEn}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <strong style={{ color: 'var(--maroon)' }}>{item.rashiHi}</strong>
-                <span className="badge">{item.rashiEn}</span>
+          {rashifal.items.map((item) => {
+            const slug = item.slug || item.rashiEn.toLowerCase();
+            return (
+              <div
+                className="card"
+                key={item.rashiEn}
+                style={{ cursor: 'pointer' }}
+                onClick={() => onOpenRashi?.(slug)}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <strong style={{ color: 'var(--maroon)' }}>{item.rashiHi}</strong>
+                  <span className="badge">{item.rashiEn}</span>
+                </div>
+                <p style={{ fontSize: 13.5, lineHeight: 1.55, margin: '8px 0' }}>
+                  {lang === 'en' ? item.guidanceEn : item.guidanceHi}
+                </p>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--muted)', marginTop: 8 }}>
+                  <span>
+                    Lucky Color: <strong>{item.luckyColor}</strong> • Number: <strong>{item.luckyNumber}</strong>
+                  </span>
+                  <a
+                    href={`/rashifal/${slug}`}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      onOpenRashi?.(slug);
+                    }}
+                    style={{ color: 'var(--maroon)', fontWeight: 700, textDecoration: 'none' }}
+                  >
+                    Today &amp; 7-Day →
+                  </a>
+                </div>
               </div>
-              <p style={{ fontSize: 13.5, lineHeight: 1.55, margin: '8px 0' }}>
-                {lang === 'en' ? item.guidanceEn : item.guidanceHi}
-              </p>
-              <div style={{ fontSize: 12, color: 'var(--muted)' }}>
-                Lucky Color: <strong>{item.luckyColor}</strong> • Number: <strong>{item.luckyNumber}</strong>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 

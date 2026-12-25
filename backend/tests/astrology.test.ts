@@ -12,6 +12,14 @@ describe('Astrology & Jyotish API', () => {
     assert.equal(res.body.data.items.length, 12);
   });
 
+  it('GET /api/v1/astrology/rashifal/:sign returns Today and 7-day detailed rashifal', async () => {
+    const res = await request(app).get('/api/v1/astrology/rashifal/aries?lang=hi');
+    assert.equal(res.status, 200);
+    assert.equal(res.body.data.rashiEn, 'Aries');
+    assert.ok(res.body.data.today.overview);
+    assert.equal(res.body.data.weekly.days.length, 7);
+  });
+
   it('POST /api/v1/astrology/birth-chart computes deterministic Vedic chart', async () => {
     const res = await request(app)
       .post('/api/v1/astrology/birth-chart')

@@ -21,6 +21,7 @@ import { JyotishStudio } from './components/JyotishStudio';
 import { LearningTracker } from './components/LearningTracker';
 import { PremiumPlans } from './components/PremiumPlans';
 import { QuoteStudio } from './components/QuoteStudio';
+import { RashifalDetailPage } from './components/RashifalDetailPage';
 import {
   AppLanguage,
   getStoredLanguage,
@@ -36,6 +37,7 @@ type Page =
   | 'create'
   | 'bhajan'
   | 'jyotish'
+  | 'rashifal'
   | 'tracker'
   | 'notes'
   | 'premium'
@@ -55,6 +57,7 @@ export function App() {
   const t = TRANSLATIONS[appLang];
 
   const [page, setPage] = useState<Page>('home');
+  const [selectedRashiSlug, setSelectedRashiSlug] = useState('aries');
   const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [user, setUser] = useState<{
@@ -159,6 +162,13 @@ export function App() {
       setWelcomeOfferOpen(false);
     }
 
+    const rashiMatch = window.location.pathname.match(/^\/rashifal\/([a-z-]+)\/?$/i);
+    if (rashiMatch?.[1]) {
+      setSelectedRashiSlug(rashiMatch[1].toLowerCase());
+      setPage('rashifal');
+      setWelcomeOfferOpen(false);
+    }
+
     if (window.location.pathname === '/admin' || window.location.pathname === '/admin/') {
       setPage('admin');
       setWelcomeOfferOpen(false);
@@ -220,6 +230,7 @@ export function App() {
       create: 'AI Quote Image Studio – Create Devotional Shloka Cards | DivyaGranth',
       bhajan: 'Bhajan, Aarti & Mantra Satsang Audio | DivyaGranth',
       jyotish: 'Jyotish Kundli, Hast Rekha & Daily Rashifal | DivyaGranth',
+      rashifal: `${selectedRashiSlug.charAt(0).toUpperCase() + selectedRashiSlug.slice(1)} Rashifal Today & Next 7 Days | DivyaGranth`,
       tracker: 'Sadhana & Reading Streak Tracker | DivyaGranth',
       notes: 'My Saved & Voice Reading Notes | DivyaGranth',
       premium: 'DivyaGranth Premium Plans – AI Explanations & Sacred Library',
@@ -230,7 +241,23 @@ export function App() {
     document.title = sharedLandingQuote
       ? `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`
       : titleMap[page];
-  }, [page, activeBook, currentPage, sharedLandingQuote]);
+    const canonicalEl = document.querySelector('link[rel="canonical"]');
+    if (canonicalEl) {
+      canonicalEl.setAttribute(
+        'href',
+        page === 'rashifal'
+          ? `https://divyagranth.vibears.in/rashifal/${selectedRashiSlug}`
+          : 'https://divyagranth.vibears.in/',
+      );
+    }
+    const metaDesc = document.querySelector('meta[name="description"]');
+    if (metaDesc && page === 'rashifal') {
+      metaDesc.setAttribute(
+        'content',
+        `Read detailed ${selectedRashiSlug.toUpperCase()} Rashifal for today and next 7 days (Career, Love, Health, Lucky Color, Number & Vedic Mantra) on DivyaGranth.`,
+      );
+    }
+  }, [page, activeBook, currentPage, sharedLandingQuote, selectedRashiSlug]);
 
   useEffect(() => {
     if (user?.email?.toLowerCase() !== 'demo@bhaktiapp.local') {
@@ -1293,6 +1320,31 @@ export function App() {
                 const refreshed = await webApi.getProfile();
                 setUser(refreshed);
               }}
+              onOpenRashi={(slug) => {
+                setSelectedRashiSlug(slug);
+                setPage('rashifal');
+                window.history.pushState({}, '', `/rashifal/${slug}`);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+            />
+            <AdBanner isPremium={isPremium} />
+          </>
+        )}
+
+        {page === 'rashifal' && (
+          <>
+            <RashifalDetailPage
+              signSlug={selectedRashiSlug}
+              onSelectSign={(slug) => {
+                setSelectedRashiSlug(slug);
+                window.history.pushState({}, '', `/rashifal/${slug}`);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onBackToJyotish={() => {
+                setPage('jyotish');
+                window.history.pushState({}, '', '/');
+              }}
+              onShareRashifal={(q, src) => openShareQuote(q, src)}
             />
             <AdBanner isPremium={isPremium} />
           </>
