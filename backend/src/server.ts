@@ -1,7 +1,12 @@
 import { createApp } from './app';
 import { env } from './config/env';
 import { prisma } from './config/prisma';
-import { ensureDemoUserSeeded, ensureUnlimitedPlanSeeded, ensureUpcomingFestivalsSeeded } from './modules/content/content.service';
+import {
+  ensureDailyQuotesPoolSeeded,
+  ensureDemoUserSeeded,
+  ensureUnlimitedPlanSeeded,
+  ensureUpcomingFestivalsSeeded,
+} from './modules/content/content.service';
 
 const app = createApp();
 
@@ -15,6 +20,9 @@ const server = app.listen(env.PORT, () => {
   });
   void ensureUnlimitedPlanSeeded().catch((err) => {
     console.error('Failed to auto-seed unlimited plan:', err);
+  });
+  void ensureDailyQuotesPoolSeeded().catch((err) => {
+    console.error('Failed to auto-seed daily quotes pool:', err);
   });
 });
 
