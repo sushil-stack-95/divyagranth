@@ -24,6 +24,7 @@ import {
   TRANSLATIONS,
 } from './i18n';
 import { applySeoMeta, buildLocalizedPath, CATEGORY_SEO, PAGE_SEO, stripLangPrefix } from './seo';
+import { getPageCopy } from './pageI18n';
 
 const BhajanPlayer = React.lazy(() => import('./components/BhajanPlayer').then((m) => ({ default: m.BhajanPlayer })));
 const DevotionalPdfReader = React.lazy(() =>
@@ -1444,6 +1445,7 @@ export function App() {
 
         {page === 'create' && (
           <QuoteStudio
+            appLang={appLang}
             initialQuote={selectedText || undefined}
             imageCredits={user?.credits?.imageCredits ?? null}
             onCreditsUpdated={async () => {
@@ -1457,7 +1459,7 @@ export function App() {
 
         {page === 'bhajan' && (
           <>
-            <BhajanPlayer onRequireAuth={() => setAuthModalOpen(true)} />
+            <BhajanPlayer appLang={appLang} onRequireAuth={() => setAuthModalOpen(true)} />
             <AdBanner isPremium={isPremium} />
           </>
         )}
@@ -1465,6 +1467,7 @@ export function App() {
         {page === 'jyotish' && (
           <>
             <JyotishStudio
+              appLang={appLang}
               onRequireAuth={() => setAuthModalOpen(true)}
               onCreditsUpdated={async () => {
                 const refreshed = await webApi.getProfile();
@@ -1484,6 +1487,7 @@ export function App() {
         {page === 'rashifal' && (
           <>
             <RashifalDetailPage
+              appLang={appLang}
               signSlug={selectedRashiSlug}
               onSelectSign={(slug) => {
                 setSelectedRashiSlug(slug);
@@ -1502,18 +1506,20 @@ export function App() {
 
         {page === 'tracker' && (
           <>
-            <LearningTracker onRequireAuth={() => setAuthModalOpen(true)} />
+            <LearningTracker appLang={appLang} onRequireAuth={() => setAuthModalOpen(true)} />
             <AdBanner isPremium={isPremium} />
           </>
         )}
 
-        {page === 'notes' && (
+        {page === 'notes' && (() => {
+          const notesCopy = getPageCopy(appLang).notes;
+          return (
           <div className="card">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 14 }}>
               <div>
-                <h2 style={{ margin: 0 }}>📝 My Notes (All Granths)</h2>
+                <h2 style={{ margin: 0 }}>{notesCopy.title}</h2>
                 <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 2 }}>
-                  All your saved & voice-dictated reading notes in one place.
+                  {notesCopy.subtitle}
                 </div>
               </div>
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -1523,7 +1529,7 @@ export function App() {
                   onClick={() => void loadAllNotes()}
                   disabled={allNotesLoading}
                 >
-                  {allNotesLoading ? 'Refreshing...' : '↻ Refresh'}
+                  {allNotesLoading ? '...' : notesCopy.refreshBtn}
                 </button>
                 <button
                   type="button"
@@ -1531,18 +1537,17 @@ export function App() {
                   onClick={() => downloadNotesAsFile(allNotes, 'divyagranth-all-notes')}
                   disabled={allNotes.length === 0}
                 >
-                  ⬇ Download All Notes (.txt)
+                  {notesCopy.downloadBtn}
                 </button>
               </div>
             </div>
 
             {!user ? (
-              <div style={{ padding: '16px 0', color: 'var(--muted)' }}>
-                Please{' '}
+              <div style={{ padding: '16px 0', color: 'var(--muted)', display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <span>{notesCopy.signInPrompt}</span>
                 <button type="button" className="btn btn-secondary" onClick={() => setAuthModalOpen(true)}>
-                  Sign In
-                </button>{' '}
-                to view and download your saved notes across all books.
+                  {t.navSignIn}
+                </button>
               </div>
             ) : (
               <>
@@ -1642,10 +1647,12 @@ export function App() {
               </>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {page === 'premium' && (
           <PremiumPlans
+            appLang={appLang}
             userEmail={user?.email}
             onRequireAuth={() => setAuthModalOpen(true)}
             onUpgraded={async () => {

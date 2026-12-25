@@ -16,12 +16,16 @@ const DIMENSIONS: Record<AspectRatio, { w: number; h: number }> = {
   '16:9': { w: 1920, h: 1080 },
 };
 
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
+
 interface QuoteStudioProps {
   initialQuote?: string;
   imageCredits?: number | null;
   onCreditsUpdated: () => void;
   onRequireAuth: () => void;
   onShareQuote?: (quoteText: string, source?: string) => void;
+  appLang?: AppLanguage;
 }
 
 export function QuoteStudio({
@@ -30,7 +34,9 @@ export function QuoteStudio({
   onCreditsUpdated,
   onRequireAuth,
   onShareQuote,
+  appLang = 'en',
 }: QuoteStudioProps) {
+  const copy = getPageCopy(appLang).quoteStudio;
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [quote, setQuote] = useState(
     initialQuote || 'कर्मण्येवाधिकारस्ते मा फलेषु कदाचन।\nमा कर्मफलहेतुर्भूर्मा ते सङ्गोऽस्त्वकर्मणि॥',
@@ -206,7 +212,7 @@ export function QuoteStudio({
         />
         <div style={{ display: 'flex', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
           <button className="btn" onClick={handleDownload}>
-            Download PNG
+            {copy.downloadPng}
           </button>
           {onShareQuote && (
             <button
@@ -214,7 +220,7 @@ export function QuoteStudio({
               className="btn btn-secondary"
               onClick={() => onShareQuote(quote, source || 'DivyaGranth Quote Studio')}
             >
-              🔗 Share Quote + Link
+              🔗 {copy.shareQuoteLink}
             </button>
           )}
           {aiImageUrl ? (
@@ -267,7 +273,7 @@ export function QuoteStudio({
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h3 style={{ margin: 0, color: 'var(--maroon)' }}>AI Quote Image Studio</h3>
+        <h3 style={{ margin: 0, color: 'var(--maroon)' }}>{copy.title}</h3>
         {error && <div className="error">{error}</div>}
 
         <label style={{ fontSize: 13, fontWeight: 600 }}>
@@ -282,7 +288,7 @@ export function QuoteStudio({
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
           <label style={{ fontSize: 13, fontWeight: 600 }}>
-            Format
+            {copy.formatLabel}
             <select value={aspectRatio} onChange={(e) => setAspectRatio(e.target.value as AspectRatio)}>
               <option value="1:1">1:1 (Square)</option>
               <option value="9:16">9:16 (Story / Status)</option>

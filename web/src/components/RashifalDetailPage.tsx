@@ -18,11 +18,15 @@ const ALL_SIGNS = [
   { slug: 'pisces', hi: 'मीन', hinglish: 'Meen', en: 'Pisces' },
 ];
 
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
+
 interface RashifalDetailPageProps {
   signSlug: string;
   onSelectSign: (slug: string) => void;
   onBackToJyotish: () => void;
   onShareRashifal: (quote: string, source: string) => void;
+  appLang?: AppLanguage;
 }
 
 export function RashifalDetailPage({
@@ -30,7 +34,9 @@ export function RashifalDetailPage({
   onSelectSign,
   onBackToJyotish,
   onShareRashifal,
+  appLang = 'en',
 }: RashifalDetailPageProps) {
+  const copy = getPageCopy(appLang).rashifal;
   const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>(() => {
     const p = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
     return p === 'en' || p === 'hinglish' ? p : 'hi';
@@ -91,7 +97,7 @@ export function RashifalDetailPage({
             }}
             style={{ color: 'var(--maroon)', fontWeight: 600, textDecoration: 'none' }}
           >
-            Jyotish &amp; Rashifal
+            {copy.backBtn}
           </a>{' '}
           › <span>{data ? `${data.rashiHi} (${data.rashiEn})` : signSlug.toUpperCase()}</span>
         </div>

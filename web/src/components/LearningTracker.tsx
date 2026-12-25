@@ -1,7 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { getWebToken, TrackerSummary, webApi } from '../api';
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
 
-export function LearningTracker({ onRequireAuth }: { onRequireAuth: () => void }) {
+export function LearningTracker({
+  onRequireAuth,
+  appLang = 'en',
+}: {
+  onRequireAuth: () => void;
+  appLang?: AppLanguage;
+}) {
+  const copy = getPageCopy(appLang).tracker;
   const [summary, setSummary] = useState<TrackerSummary | null>(null);
   const [goalInput, setGoalInput] = useState(15);
   const [saving, setSaving] = useState(false);
@@ -21,12 +30,12 @@ export function LearningTracker({ onRequireAuth }: { onRequireAuth: () => void }
   if (!getWebToken()) {
     return (
       <div className="card">
-        <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>Learning Tracker</h2>
+        <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>{copy.title}</h2>
         <p style={{ color: 'var(--muted)' }}>
-          Sign in to track your active reading time, listening time, daily goals, and learning streaks.
+          {copy.signInDesc}
         </p>
         <button className="btn" onClick={onRequireAuth}>
-          Sign In to View Progress
+          {copy.signInBtn}
         </button>
       </div>
     );

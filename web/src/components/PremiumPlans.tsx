@@ -37,15 +37,21 @@ const OFFER_META: Record<
   UNLIMITED_MONTHLY: { originalPrice: 499, badge: 'PRO • 25 AI MSGS/DAY', savingsText: 'Save ₹200' },
 };
 
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
+
 export function PremiumPlans({
   userEmail,
   onRequireAuth,
   onUpgraded,
+  appLang = 'en',
 }: {
   userEmail?: string;
   onRequireAuth: () => void;
   onUpgraded: () => void;
+  appLang?: AppLanguage;
 }) {
+  const copy = getPageCopy(appLang).premium;
   const [plans, setPlans] = useState<SubscriptionPlanItem[]>([]);
   const [status, setStatus] = useState<SubscriptionStatusInfo | null>(null);
   const [loadingCode, setLoadingCode] = useState<string | null>(null);
@@ -107,7 +113,8 @@ export function PremiumPlans({
 
   return (
     <>
-      <h1 style={{ marginTop: 0 }}>Bhakti Premium Plans</h1>
+      <h1 style={{ marginTop: 0 }}>{copy.title}</h1>
+      <p style={{ color: 'var(--muted)', marginTop: -6, marginBottom: 14 }}>{copy.subtitle}</p>
 
       {!status?.isPremium && (
         <div

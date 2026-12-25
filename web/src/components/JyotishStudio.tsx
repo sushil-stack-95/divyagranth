@@ -1,11 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { getWebToken, webApi } from '../api';
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
 import { Navagraha3D } from './Navagraha3D';
 
 interface JyotishStudioProps {
   onRequireAuth: () => void;
   onCreditsUpdated: () => void;
   onOpenRashi?: (slug: string) => void;
+  appLang?: AppLanguage;
 }
 
 type BirthChartData = Awaited<ReturnType<typeof webApi.getBirthChart>>;
@@ -45,7 +48,8 @@ async function compressImageFile(file: File): Promise<string> {
   });
 }
 
-export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: JyotishStudioProps) {
+export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi, appLang = 'en' }: JyotishStudioProps) {
+  const copy = getPageCopy(appLang).jyotish;
   const [subTab, setSubTab] = useState<'kundli' | 'palm' | 'report' | 'rashifal' | '3d'>('kundli');
   const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>('hi');
   const [error, setError] = useState<string | null>(null);
@@ -223,9 +227,9 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
       <div className="card" style={{ borderLeft: '4px solid var(--saffron)' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <h2 style={{ margin: 0, color: 'var(--maroon)' }}>🔮 Jyotish &amp; Hast Rekha (Vedic Astrology + AI Palm)</h2>
+            <h2 style={{ margin: 0, color: 'var(--maroon)' }}>{copy.title}</h2>
             <div style={{ fontSize: 13, color: 'var(--muted)', marginTop: 4 }}>
-              Lahiri Ayanamsa Birth Chart • AI Palm Reading • Combined Present &amp; Future Guidance
+              {copy.subtitle}
             </div>
           </div>
           <select
@@ -241,19 +245,19 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
 
         <div className="chips" style={{ marginTop: 14, marginBottom: 0 }}>
           <button className={`chip ${subTab === 'kundli' ? 'active' : ''}`} onClick={() => setSubTab('kundli')}>
-            🪐 1. DOB Birth Chart (Free)
+            {copy.tabBirthChart}
           </button>
           <button className={`chip ${subTab === 'palm' ? 'active' : ''}`} onClick={() => setSubTab('palm')}>
-            ✋ 2. AI Palm Reading (Hast Rekha)
+            {copy.tabPalm}
           </button>
           <button className={`chip ${subTab === 'report' ? 'active' : ''}`} onClick={() => setSubTab('report')}>
-            📜 3. Combined Report &amp; AI Chat
+            {copy.tabCombined}
           </button>
           <button className={`chip ${subTab === 'rashifal' ? 'active' : ''}`} onClick={() => setSubTab('rashifal')}>
-            ✨ Daily Rashifal
+            {copy.tabRashifal}
           </button>
           <button className={`chip ${subTab === '3d' ? 'active' : ''}`} onClick={() => setSubTab('3d')}>
-            🌍 3D Navagraha &amp; Earth
+            {copy.tab3d}
           </button>
         </div>
       </div>
@@ -263,10 +267,10 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
       {subTab === 'kundli' && (
         <div className="reader-layout">
           <form className="card" onSubmit={handleGenerateChart} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>Enter Birth Details</h3>
-            <input placeholder="Your Name" value={name} onChange={(e) => setName(e.target.value)} required />
+            <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>{copy.enterBirthDetails}</h3>
+            <input placeholder={copy.yourName} value={name} onChange={(e) => setName(e.target.value)} required />
             <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Date of Birth
+              {copy.dateOfBirth}
               <input type="date" value={dob} onChange={(e) => setDob(e.target.value)} required style={{ marginTop: 4 }} />
             </label>
             <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 13, cursor: 'pointer' }}>
@@ -276,16 +280,16 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
                 onChange={(e) => setTimeUnknown(e.target.checked)}
                 style={{ width: 'auto' }}
               />
-              Time yaad nahi hai (Use Moon Sign / Chandra Lagna)
+              {copy.timeUnknown}
             </label>
             {!timeUnknown && (
               <label style={{ fontSize: 12, fontWeight: 600 }}>
-                Time of Birth
+                {copy.timeOfBirth}
                 <input type="time" value={tob} onChange={(e) => setTob(e.target.value)} style={{ marginTop: 4 }} />
               </label>
             )}
             <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Quick Select Indian City
+              {copy.quickSelectCity}
               <select
                 value={selectedCity}
                 onChange={(e) => {
@@ -306,7 +310,7 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
               </select>
             </label>
             <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Full Birth Place (Village, City, State, Country)
+              {copy.fullBirthPlace}
               <input
                 value={place}
                 onChange={(e) => {
@@ -318,18 +322,18 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated, onOpenRashi }: 
                 style={{ marginTop: 4 }}
               />
               <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', fontWeight: 400, marginTop: 4 }}>
-                Hint: Enter Village / Town, City / District, State, Country for accurate Lagna coordinates.
+                {copy.birthPlaceHint}
               </span>
             </label>
             <button className="btn" type="submit" disabled={chartLoading}>
-              {chartLoading ? 'Calculating...' : 'Calculate Birth Chart (Free)'}
+              {chartLoading ? copy.calculatingBtn : copy.calculateBtn}
             </button>
           </form>
 
           <div className="card">
             {!chart ? (
               <div style={{ color: 'var(--muted)', padding: '24px 8px' }}>
-                Enter your DOB &amp; Place to compute your deterministic Vedic Rashi, Lagna, Nakshatra, and Current Mahadasha (Lahiri Ayanamsa).
+                {copy.emptyChartPrompt}
               </div>
             ) : (
               <>

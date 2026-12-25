@@ -1,7 +1,16 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AudioTrack, getWebToken, webApi } from '../api';
+import type { AppLanguage } from '../i18n';
+import { getPageCopy } from '../pageI18n';
 
-export function BhajanPlayer({ onRequireAuth }: { onRequireAuth: () => void }) {
+export function BhajanPlayer({
+  onRequireAuth,
+  appLang = 'en',
+}: {
+  onRequireAuth: () => void;
+  appLang?: AppLanguage;
+}) {
+  const copy = getPageCopy(appLang).bhajan;
   const [tracks, setTracks] = useState<AudioTrack[]>([]);
   const [favorites, setFavorites] = useState<Set<string>>(new Set());
   const [category, setCategory] = useState('');
@@ -76,25 +85,35 @@ export function BhajanPlayer({ onRequireAuth }: { onRequireAuth: () => void }) {
 
   return (
     <>
-      <h1 style={{ marginTop: 0 }}>Bhajan & Aarti Audio</h1>
+      <h1 style={{ marginTop: 0 }}>{copy.title}</h1>
       {error && <div className="error">{error}</div>}
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 14, flexWrap: 'wrap' }}>
         <input
           style={{ flex: 1, minWidth: 220 }}
-          placeholder="Search Bhajan, Aarti, Mantra..."
+          placeholder={copy.searchPlaceholder}
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        {['', 'Aarti', 'Bhajan', 'Mantra'].map((cat) => (
-          <button
-            key={cat || 'all'}
-            className={`chip ${category === cat ? 'active' : ''}`}
-            onClick={() => setCategory(cat)}
-          >
-            {cat || 'All'}
-          </button>
-        ))}
+        {['', 'Aarti', 'Bhajan', 'Mantra'].map((cat) => {
+          const catLabel =
+            cat === ''
+              ? copy.all
+              : cat === 'Aarti'
+                ? copy.aarti
+                : cat === 'Bhajan'
+                  ? copy.bhajan
+                  : copy.mantra;
+          return (
+            <button
+              key={cat || 'all'}
+              className={`chip ${category === cat ? 'active' : ''}`}
+              onClick={() => setCategory(cat)}
+            >
+              {catLabel}
+            </button>
+          );
+        })}
       </div>
 
       {activeTrack && streamUrl && (
@@ -149,7 +168,7 @@ export function BhajanPlayer({ onRequireAuth }: { onRequireAuth: () => void }) {
               </div>
               <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>{tr.artist}</div>
               <button className="btn" style={{ marginTop: 10 }} onClick={() => handlePlay(tr)}>
-                ▶ Play Audio
+                {copy.playAudio}
               </button>
             </div>
           );
