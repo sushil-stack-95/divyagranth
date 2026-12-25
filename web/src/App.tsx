@@ -2730,6 +2730,9 @@ export function App() {
         }}
       >
         <span>{t.brand} • Sanatan Digital Granth &amp; Vedic Jyotish</span>
+        <a href="/sitemap.html" style={{ color: 'var(--maroon)', fontWeight: 600, textDecoration: 'none' }}>
+          🗺️ Sitemap
+        </a>
         {pageStats && (
           <span
             style={{
