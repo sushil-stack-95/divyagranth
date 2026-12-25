@@ -54,7 +54,8 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
   const [dob, setDob] = useState('1995-07-05');
   const [tob, setTob] = useState('10:30');
   const [timeUnknown, setTimeUnknown] = useState(false);
-  const [place, setPlace] = useState('New Delhi');
+  const [selectedCity, setSelectedCity] = useState('New Delhi');
+  const [place, setPlace] = useState('New Delhi, Delhi, India');
   const [chart, setChart] = useState<BirthChartData | null>(null);
   const [chartLoading, setChartLoading] = useState(false);
 
@@ -272,12 +273,41 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
               </label>
             )}
             <label style={{ fontSize: 12, fontWeight: 600 }}>
-              Place of Birth
-              <select value={place} onChange={(e) => setPlace(e.target.value)} style={{ marginTop: 4 }}>
+              Quick Select Indian City
+              <select
+                value={selectedCity}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  setSelectedCity(val);
+                  if (val !== 'CUSTOM') {
+                    setPlace(`${val}, India`);
+                  } else {
+                    setPlace('');
+                  }
+                }}
+                style={{ marginTop: 4 }}
+              >
                 {CITIES.map((c) => (
                   <option key={c} value={c}>{c}</option>
                 ))}
+                <option value="CUSTOM">Other / Custom Village or Full Address</option>
               </select>
+            </label>
+            <label style={{ fontSize: 12, fontWeight: 600 }}>
+              Full Birth Place (Village, City, State, Country)
+              <input
+                value={place}
+                onChange={(e) => {
+                  setSelectedCity('CUSTOM');
+                  setPlace(e.target.value);
+                }}
+                placeholder="e.g., Village Rampur, Varanasi, Uttar Pradesh, India"
+                required
+                style={{ marginTop: 4 }}
+              />
+              <span style={{ display: 'block', fontSize: 11, color: 'var(--muted)', fontWeight: 400, marginTop: 4 }}>
+                Hint: Enter Village / Town, City / District, State, Country for accurate Lagna coordinates.
+              </span>
             </label>
             <button className="btn" type="submit" disabled={chartLoading}>
               {chartLoading ? 'Calculating...' : 'Calculate Birth Chart (Free)'}

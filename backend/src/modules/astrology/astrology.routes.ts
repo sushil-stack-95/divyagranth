@@ -8,6 +8,7 @@ import {
   askAstrologerAI,
   generateCombinedReport,
   getDailyRashifal,
+  resolvePlaceCoordinates,
 } from './astrology.service';
 import { calculateVedicBirthChart, INDIAN_CITIES } from './vedic.calculator';
 
@@ -25,7 +26,7 @@ const birthChartSchema = z.object({
   dob: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'DOB must be YYYY-MM-DD'),
   tob: z.string().regex(/^\d{2}:\d{2}$/).optional(),
   timeUnknown: z.boolean().optional().default(false),
-  place: z.string().trim().max(100).optional().default('New Delhi'),
+  place: z.string().trim().max(250).optional().default('New Delhi, India'),
   lat: z.coerce.number().min(-90).max(90).optional(),
   lon: z.coerce.number().min(-180).max(180).optional(),
   tzOffsetHours: z.coerce.number().min(-12).max(14).optional(),
@@ -68,9 +69,19 @@ astrologyRouter.get('/rashifal', (_req: Request, res: Response) => {
 astrologyRouter.post(
   '/birth-chart',
   validateBody(birthChartSchema),
-  (req: Request, res: Response) => {
-    const chart = calculateVedicBirthChart(req.body);
-    res.json({ success: true, data: chart });
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const body = req.body as z.infer<typeof birthChartSchema>;
+      const coords = await resolvePlaceCoordinates(body.place, body.lat, body.lon);
+      const chart = calculateVedicBirthChart({
+        ...body,
+        lat: coords?.lat ?? body.lat,
+        lon: coords?.lon ?? body.lon,
+      });
+      res.json({ success: true, data: chart });
+    } catch (err) {
+      next(err);
+    }
   },
 );
 

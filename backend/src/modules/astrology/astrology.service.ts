@@ -4,7 +4,57 @@ import { prisma } from '../../config/prisma';
 import { callOpenRouterText } from '../../services/ai/openrouter.service';
 import { AppError } from '../../utils/errors';
 import { assertDailyQuotaAndCredits, CREDIT_COSTS, deductCreditsAndLogUsage } from '../ai/credits.helper';
-import { RASHIS } from './vedic.calculator';
+import { INDIAN_CITIES, RASHIS } from './vedic.calculator';
+
+const geocodeCache = new Map<string, { lat: number; lon: number }>();
+
+export async function resolvePlaceCoordinates(
+  place?: string,
+  lat?: number,
+  lon?: number,
+): Promise<{ lat: number; lon: number } | undefined> {
+  if (typeof lat === 'number' && typeof lon === 'number') {
+    return { lat, lon };
+  }
+  if (!place || !place.trim()) return undefined;
+
+  const key = place.trim().toLowerCase();
+  if (INDIAN_CITIES[key]) return INDIAN_CITIES[key];
+  const partial = Object.keys(INDIAN_CITIES).find((k) => key.includes(k));
+  if (partial) return INDIAN_CITIES[partial];
+
+  const cached = geocodeCache.get(key);
+  if (cached) return cached;
+
+  if (env.NODE_ENV === 'test') return undefined;
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(place.trim())}`,
+      {
+        headers: { 'User-Agent': 'DivyaGranth/1.0 (https://divyagranth.vibears.in)' },
+        signal: controller.signal,
+      },
+    );
+    clearTimeout(timer);
+    if (!res.ok) return undefined;
+    const rows = (await res.json()) as Array<{ lat?: string; lon?: string }>;
+    const first = rows[0];
+    if (first?.lat && first?.lon) {
+      const coords = { lat: Number(first.lat), lon: Number(first.lon) };
+      if (Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
+        if (geocodeCache.size > 300) geocodeCache.clear();
+        geocodeCache.set(key, coords);
+        return coords;
+      }
+    }
+  } catch {
+    // Graceful fallback to default India coordinates
+  }
+  return undefined;
+}
 
 const DAILY_GUIDANCE_SNIPPETS = [
   { hi: 'नए कार्यों की शुरुआत और सकारात्मक संवाद के लिए उत्तम दिन।', en: 'Favorable day for new initiatives and calm communication.', color: 'Saffron', number: 3 },

@@ -151,7 +151,11 @@ export function calculateVedicBirthChart(input: BirthChartInput) {
   const birthUtc = new Date(utcMs);
 
   const cityKey = (input.place || 'new delhi').trim().toLowerCase();
-  const cityCoords = INDIAN_CITIES[cityKey] ?? { lat: 28.6139, lon: 77.209 };
+  let cityCoords = INDIAN_CITIES[cityKey];
+  if (!cityCoords) {
+    const matchedKey = Object.keys(INDIAN_CITIES).find((k) => cityKey.includes(k));
+    cityCoords = matchedKey ? INDIAN_CITIES[matchedKey] : { lat: 28.6139, lon: 77.209 };
+  }
   const lat = input.lat ?? cityCoords.lat;
   const lon = input.lon ?? cityCoords.lon;
 
