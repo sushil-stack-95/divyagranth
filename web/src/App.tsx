@@ -65,6 +65,7 @@ export function App() {
   } | null>(null);
   const [isPremium, setIsPremium] = useState(false);
   const [creditTracker, setCreditTracker] = useState<CreditTrackerInfo | null>(null);
+  const [demoSecondsLeft, setDemoSecondsLeft] = useState<number | null>(null);
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [homeContent, setHomeContent] = useState<HomeDailyContent | null>(null);
@@ -230,6 +231,38 @@ export function App() {
       ? `“${sharedLandingQuote.quote.slice(0, 48)}...” — ${sharedLandingQuote.source} | DivyaGranth`
       : titleMap[page];
   }, [page, activeBook, currentPage, sharedLandingQuote]);
+
+  useEffect(() => {
+    if (user?.email?.toLowerCase() !== 'demo@bhaktiapp.local') {
+      setDemoSecondsLeft(null);
+      localStorage.removeItem('dg_demo_expires_at');
+      return;
+    }
+
+    let expiresAt = Number(localStorage.getItem('dg_demo_expires_at') || '0');
+    if (!expiresAt || expiresAt < Date.now()) {
+      expiresAt = Date.now() + 10 * 60 * 1000;
+      localStorage.setItem('dg_demo_expires_at', String(expiresAt));
+    }
+
+    const updateTimer = () => {
+      const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+      setDemoSecondsLeft(left);
+      if (left <= 0) {
+        setWebToken(null);
+        setUser(null);
+        setIsPremium(false);
+        setCreditTracker(null);
+        localStorage.removeItem('dg_demo_expires_at');
+        setPage('home');
+        showToast('Demo session ended (10 min limit). Create a free account to continue!');
+      }
+    };
+
+    updateTimer();
+    const timer = setInterval(updateTimer, 1000);
+    return () => clearInterval(timer);
+  }, [user?.email]);
 
   useEffect(() => {
     webApi
@@ -813,14 +846,6 @@ export function App() {
                 >
                   📝 My Notes
                 </button>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ textAlign: 'left', fontSize: 13 }}
-                  onClick={() => { setPage('admin'); setMoreMenuOpen(false); }}
-                >
-                  🛡️ Admin &amp; Demo Login
-                </button>
               </div>
             )}
           </div>
@@ -1011,6 +1036,43 @@ export function App() {
       </header>
 
       <main className="container">
+        {demoSecondsLeft !== null && (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: '10px 14px',
+              borderRadius: 10,
+              background: 'rgba(229, 138, 36, 0.14)',
+              border: '1px solid var(--saffron)',
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 8,
+              fontSize: 13,
+            }}
+          >
+            <span>
+              ⏱ <strong>Demo User Session (Free Features):</strong>{' '}
+              {String(Math.floor(demoSecondsLeft / 60)).padStart(2, '0')}:
+              {String(demoSecondsLeft % 60).padStart(2, '0')} remaining
+            </span>
+            <button
+              type="button"
+              className="btn btn-secondary"
+              style={{ padding: '4px 10px', fontSize: 12 }}
+              onClick={() => {
+                setWebToken(null);
+                setUser(null);
+                setIsRegister(true);
+                setAuthMode('register');
+                setAuthModalOpen(true);
+              }}
+            >
+              Create Your Free Account →
+            </button>
+          </div>
+        )}
         {error && <div className="error">{error}</div>}
         {toastMsg && (
           <div
@@ -1397,150 +1459,20 @@ export function App() {
               ? 'http://localhost:3002'
               : 'https://admin.divyagranth.vibears.in';
           return (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 18, alignItems: 'start' }}>
-              <div className="card">
-                <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>🛡️ Admin Section & Login</h2>
-                <p style={{ color: 'var(--muted)', fontSize: 14, lineHeight: 1.6 }}>
-                  Manage Devotional PDFs, Categories, Daily Shlokas, Upcoming Festivals, User Plans, and Analytics from the dedicated DivyaGranth Admin Portal.
-                </p>
-
-                <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
-                  <a
-                    className="btn"
-                    href={adminPortalUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ textDecoration: 'none' }}
-                  >
-                    Open Full Admin Panel ↗
-                  </a>
-                  {!user && (
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={() => {
-                        setIsRegister(false);
-                        setAuthModalOpen(true);
-                      }}
-                    >
-                      Sign In Here
-                    </button>
-                  )}
-                </div>
-
-                {!user ? (
-                  <form onSubmit={handleAuth} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <h4 style={{ margin: '4px 0' }}>Quick Sign In (User or Admin)</h4>
-                    <input
-                      type="email"
-                      placeholder="Email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                    />
-                    <div style={{ position: 'relative' }}>
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        style={{ paddingRight: 64 }}
-                        required
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword((s) => !s)}
-                        style={{
-                          position: 'absolute',
-                          right: 8,
-                          top: '50%',
-                          transform: 'translateY(-50%)',
-                          background: 'none',
-                          border: 'none',
-                          color: 'var(--maroon)',
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                        }}
-                      >
-                        {showPassword ? 'Hide' : 'Show'}
-                      </button>
-                    </div>
-                    <button className="btn" type="submit">
-                      {t.signInBtn}
-                    </button>
-                  </form>
-                ) : (
-                  <div style={{ padding: 12, borderRadius: 10, background: 'rgba(229, 138, 36, 0.1)', border: '1px solid var(--border)' }}>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)' }}>
-                      Signed in as: {user.fullName} ({user.email})
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                      Use the &ldquo;Open Full Admin Panel&rdquo; button above to manage PDFs, Festivals, and User Plans.
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              <div className="card" style={{ borderLeft: '4px solid var(--saffron)', background: 'rgba(255, 249, 239, 0.9)' }}>
-                <h3 style={{ marginTop: 0, color: 'var(--maroon)' }}>📋 Demo & Admin Login Notes</h3>
-                <p style={{ fontSize: 13, color: 'var(--muted)', marginTop: 0 }}>
-                  Use these credentials to test the User App or Admin Portal:
-                </p>
-
-                <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border)', background: '#fff', marginBottom: 12 }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--saffron)', textTransform: 'uppercase' }}>
-                    Demo User Account
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>
-                    <strong>Email:</strong> <code>demo@bhaktiapp.local</code>
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 2 }}>
-                    <strong>Password:</strong> <code>Demo@123456</code>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ marginTop: 8, padding: '5px 10px', fontSize: 12 }}
-                    onClick={() => {
-                      setIsRegister(false);
-                      setEmail('demo@bhaktiapp.local');
-                      setPassword('Demo@123456');
-                      showToast('Demo User credentials filled!');
-                    }}
-                  >
-                    Fill Demo User
-                  </button>
-                </div>
-
-                <div style={{ padding: 12, borderRadius: 10, border: '1px solid var(--border)', background: '#fff' }}>
-                  <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--maroon)', textTransform: 'uppercase' }}>
-                    Super Admin Account
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 4 }}>
-                    <strong>Email:</strong> <code>admin@bhaktiapp.local</code>
-                  </div>
-                  <div style={{ fontSize: 13, marginTop: 2 }}>
-                    <strong>Password:</strong> <code>Admin@123456</code>
-                  </div>
-                  <div style={{ fontSize: 12, color: 'var(--muted)', marginTop: 4 }}>
-                    Admin URL: <a href={adminPortalUrl} target="_blank" rel="noopener noreferrer">{adminPortalUrl}</a>
-                  </div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ marginTop: 8, padding: '5px 10px', fontSize: 12 }}
-                    onClick={() => {
-                      setIsRegister(false);
-                      setEmail('admin@bhaktiapp.local');
-                      setPassword('Admin@123456');
-                      showToast('Admin credentials filled!');
-                    }}
-                  >
-                    Fill Admin Login
-                  </button>
-                </div>
-              </div>
+            <div className="card" style={{ maxWidth: 520, margin: '24px auto', textAlign: 'center' }}>
+              <h2 style={{ marginTop: 0, color: 'var(--maroon)' }}>🛡️ DivyaGranth Admin Portal</h2>
+              <p style={{ color: 'var(--muted)', fontSize: 14, lineHeight: 1.6 }}>
+                Admin management is hosted on the dedicated secure Admin Portal.
+              </p>
+              <a
+                className="btn"
+                href={adminPortalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ textDecoration: 'none' }}
+              >
+                Open Admin Portal ↗
+              </a>
             </div>
           );
         })()}
@@ -2312,58 +2244,33 @@ export function App() {
                 </form>
               )}
 
-              <div style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)', background: 'rgba(255, 249, 239, 0.85)' }}>
-                <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)', marginBottom: 8 }}>
-                  📋 Demo & Admin Login Notes
-                </div>
-                <div style={{ fontSize: 12, marginBottom: 10, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid var(--border)' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--saffron)' }}>Demo User</div>
-                  <div>Email: <code>demo@bhaktiapp.local</code></div>
-                  <div>Pass: <code>Demo@123456</code></div>
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ marginTop: 6, padding: '4px 8px', fontSize: 11 }}
-                    onClick={() => {
-                      setIsRegister(false);
-                      setEmail('demo@bhaktiapp.local');
-                      setPassword('Demo@123456');
-                    }}
-                  >
-                    Fill Demo Login
-                  </button>
-                </div>
-                <div style={{ fontSize: 12, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid var(--border)' }}>
-                  <div style={{ fontWeight: 700, color: 'var(--maroon)' }}>Super Admin</div>
-                  <div>Email: <code>admin@bhaktiapp.local</code></div>
-                  <div>Pass: <code>Admin@123456</code></div>
-                  <div style={{ display: 'flex', gap: 6, marginTop: 6, flexWrap: 'wrap' }}>
+              {!user && (
+                <div style={{ padding: 14, borderRadius: 12, border: '1px solid var(--border)', background: 'rgba(255, 249, 239, 0.85)' }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--maroon)', marginBottom: 6 }}>
+                    ✨ Try Free Demo User (10 Minutes)
+                  </div>
+                  <p style={{ fontSize: 12, color: 'var(--muted)', marginTop: 0, lineHeight: 1.5 }}>
+                    Explore Free Granths, Pooja Vidhis, DOB Kundli, 3D Navagraha &amp; Notes without registering. Session auto-expires in 10 minutes.
+                  </p>
+                  <div style={{ fontSize: 12, padding: 10, borderRadius: 8, background: '#fff', border: '1px solid var(--border)' }}>
+                    <div><strong>Email:</strong> <code>demo@bhaktiapp.local</code></div>
+                    <div><strong>Password:</strong> <code>Demo@123456</code></div>
                     <button
                       type="button"
-                      className="btn btn-secondary"
-                      style={{ padding: '4px 8px', fontSize: 11 }}
+                      className="btn"
+                      style={{ marginTop: 8, padding: '6px 12px', fontSize: 12, width: '100%' }}
                       onClick={() => {
+                        setAuthMode('login');
                         setIsRegister(false);
-                        setEmail('admin@bhaktiapp.local');
-                        setPassword('Admin@123456');
+                        setEmail('demo@bhaktiapp.local');
+                        setPassword('Demo@123456');
                       }}
                     >
-                      Fill Admin
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      style={{ padding: '4px 8px', fontSize: 11 }}
-                      onClick={() => {
-                        setAuthModalOpen(false);
-                        setPage('admin');
-                      }}
-                    >
-                      Open Admin Section
+                      Fill Demo User (10-Min Free Access)
                     </button>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>

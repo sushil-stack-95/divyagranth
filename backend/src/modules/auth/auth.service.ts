@@ -20,19 +20,20 @@ function hashToken(token: string): string {
 }
 
 function signTokens(userId: string, email: string, roles: RoleName[]) {
+  const isDemo = email.toLowerCase() === 'demo@bhaktiapp.local';
   const accessToken = jwt.sign(
     { sub: userId, email, roles },
     env.JWT_ACCESS_SECRET,
-    { expiresIn: env.JWT_ACCESS_EXPIRES_IN as jwt.SignOptions['expiresIn'] },
+    { expiresIn: (isDemo ? '10m' : env.JWT_ACCESS_EXPIRES_IN) as jwt.SignOptions['expiresIn'] },
   );
 
   const refreshToken = jwt.sign(
     { sub: userId, email, roles, jti: crypto.randomUUID() },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: env.JWT_REFRESH_EXPIRES_IN as jwt.SignOptions['expiresIn'] },
+    { expiresIn: (isDemo ? '10m' : env.JWT_REFRESH_EXPIRES_IN) as jwt.SignOptions['expiresIn'] },
   );
 
-  return { accessToken, refreshToken };
+  return { accessToken, refreshToken, isDemo };
 }
 
 export async function registerUser(input: RegisterInput) {
@@ -182,8 +183,13 @@ export async function loginUser(input: LoginInput) {
   const roles = user.roles.map((r) => r.role);
   const tokens = signTokens(user.id, user.email, roles);
 
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
+  const expiresAt = tokens.isDemo
+    ? new Date(Date.now() + 10 * 60 * 1000)
+    : (() => {
+        const d = new Date();
+        d.setDate(d.getDate() + 7);
+        return d;
+      })();
   await prisma.userSession.create({
     data: {
       userId: user.id,
@@ -202,6 +208,7 @@ export async function loginUser(input: LoginInput) {
       referralCode: user.referralCode,
       roles,
     },
+    ...(tokens.isDemo ? { demoExpiresInSeconds: 600 } : {}),
     ...tokens,
   };
 }
@@ -459,8 +466,13 @@ export async function loginWithGoogle(
   const roles = user.roles.map((r) => r.role);
   const tokens = signTokens(user.id, user.email, roles);
 
-  const expiresAt = new Date();
-  expiresAt.setDate(expiresAt.getDate() + 7);
+  const expiresAt = tokens.isDemo
+    ? new Date(Date.now() + 10 * 60 * 1000)
+    : (() => {
+        const d = new Date();
+        d.setDate(d.getDate() + 7);
+        return d;
+      })();
   await prisma.userSession.create({
     data: {
       userId: user.id,
@@ -479,6 +491,7 @@ export async function loginWithGoogle(
       referralCode: user.referralCode,
       roles,
     },
+    ...(tokens.isDemo ? { demoExpiresInSeconds: 600 } : {}),
     ...tokens,
   };
 }
