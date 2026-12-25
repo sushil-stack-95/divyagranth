@@ -1,5 +1,5 @@
 {
-  "exportedAt": "2026-12-20T19:10:12.106Z",
+  "exportedAt": "2026-12-25T08:22:40.829Z",
   "categories": [
     {
       "name": "Aarti",
@@ -820,6 +820,136 @@
       "accessType": "PREMIUM",
       "isFeatured": false,
       "displayOrder": 53
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "नित्य पंचोपचार एवं षोडशोपचार संपूर्ण पूजन विधि",
+      "description": "आचमन, पवित्रीकरण, आसन शुद्धि से लेकर १६ चरण षोडशोपचार पूजन एवं क्षमा प्रार्थना।",
+      "language": "Hindi",
+      "pdfKey": "pdf/0816442d-19da-4da8-99f1-1d59f27a8d7a.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 2,
+      "accessType": "FREE",
+      "isFeatured": true,
+      "displayOrder": 60
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "रुद्राभिषेक एवं पार्थिव शिवलिंग पूजन विधि",
+      "description": "पार्थिव शिवलिंग निर्माण, विविध द्रव्यों (दूध, दही, घी, गन्ने के रस) से रुद्राभिषेक फल व विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/a3044ff0-6d88-4e11-bca6-95051f57107d.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": true,
+      "displayOrder": 61
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "नवग्रह शांति एवं हवन पूजन संपूर्ण विधि",
+      "description": "नवग्रह मण्डल स्थापना, नौ ग्रहों की समिधा, दान सामग्री एवं हवन आहुति मंत्र।",
+      "language": "Hindi",
+      "pdfKey": "pdf/e1b3f31e-97f6-4999-ba48-37ae99acf87d.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 62
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "गृह प्रवेश एवं वास्तु शांति संपूर्ण पूजन विधि",
+      "description": "नए घर में कलश स्थापना, दूध उबालना, वास्तु पुरुष पूजन और हवन विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/067ad394-3f40-4314-b4ed-793730c0c47b.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "PREMIUM",
+      "isFeatured": false,
+      "displayOrder": 63
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "वाहन पूजन, भूमि पूजन एवं व्यापार शुभारंभ विधि",
+      "description": "दैनिक जीवन में नए वाहन, भूमि शिलान्यास और नए व्यापार के शुभारंभ की सरल पूजन विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/8fae768f-5400-4b35-bedd-ce570ab12ea8.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 2,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 64
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "श्री सत्यनारायण कथा एवं हवन संपूर्ण विधि",
+      "description": "सत्यनारायण पूजन सामग्री, चरणामृत/पंजीरी प्रसाद, पंचलोकपाल पूजन व कथा क्रम।",
+      "language": "Hindi",
+      "pdfKey": "pdf/10560dd5-487b-46de-8755-6fd43dcb0ad4.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 65
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "श्री सूक्त, कुबेर एवं वैभव लक्ष्मी पूजन विधि",
+      "description": "कनकधारा स्तोत्र, श्री सूक्त के प्रमुख मंत्र और कमलगट्टे से लक्ष्मी पूजन विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/5699169b-7157-44dc-85d5-08d1bc718fa0.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "PREMIUM",
+      "isFeatured": false,
+      "displayOrder": 66
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "सोलह संस्कार संक्षिप्त पूजन विधि (नामकरण से विवाह)",
+      "description": "पुंसवन, जातकर्म, नामकरण, अन्नप्राशन, चूड़ाकर्म (मुंडन), विद्यारंभ, उपनयन व विवाह संस्कार परिचय।",
+      "language": "Hindi",
+      "pdfKey": "pdf/74ea0846-2d74-44d5-aa60-b841e4124aa9.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 67
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "पितृ तर्पण एवं श्राद्ध सरल पूजन विधि",
+      "description": "देव, ऋषि एवं पितृ तर्पण, कुशा-तिल का प्रयोग और पंचबलि (गाय, कुत्ता, कौआ) विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/9d05239b-4cb5-43e3-9e13-0a4de00a0396.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 68
+    },
+    {
+      "categorySlug": "festival-pooja-vidhi",
+      "title": "सुंदरकांड एवं अखंड रामायण पाठ शुभारंभ पूजन विधि",
+      "description": "रामायण पोथी पूजन, हनुमान आसन स्थापना, व्यास पूजन और विश्राम आरती विधि।",
+      "language": "Hindi",
+      "pdfKey": "pdf/ff022483-64dc-41d5-85b1-75d0fac361f5.pdf",
+      "thumbnailKey": null,
+      "fileSize": 0,
+      "pageCount": 1,
+      "accessType": "FREE",
+      "isFeatured": false,
+      "displayOrder": 69
     }
   ]
 }

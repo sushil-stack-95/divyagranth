@@ -179,6 +179,32 @@ export function calculateVedicBirthChart(input: BirthChartInput) {
     };
   });
 
+  // Mean Lunar Node (Rahu) & South Node (Ketu)
+  const j2000Ms = Date.UTC(2000, 0, 1, 12, 0, 0);
+  const julianCenturies = (birthUtc.getTime() - j2000Ms) / (36525 * 86400 * 1000);
+  const meanRahuTropical = norm360(125.04452 - 1934.136261 * julianCenturies);
+  const rahuSidLon = norm360(meanRahuTropical - ayanamsa);
+  const ketuSidLon = norm360(rahuSidLon + 180);
+  const rahuRashi = getRashiFromLon(rahuSidLon);
+  const ketuRashi = getRashiFromLon(ketuSidLon);
+
+  planets.push(
+    {
+      planet: 'Rahu (North Node)',
+      longitude: +rahuSidLon.toFixed(2),
+      rashiEn: rahuRashi.en,
+      rashiHi: rahuRashi.hi,
+      degree: rahuRashi.degree,
+    },
+    {
+      planet: 'Ketu (South Node)',
+      longitude: +ketuSidLon.toFixed(2),
+      rashiEn: ketuRashi.en,
+      rashiHi: ketuRashi.hi,
+      degree: ketuRashi.degree,
+    },
+  );
+
   const moonLon = planets[1].longitude;
   const moonSign = getRashiFromLon(moonLon);
   const sunSign = getRashiFromLon(planets[0].longitude);
@@ -204,6 +230,32 @@ export function calculateVedicBirthChart(input: BirthChartInput) {
         };
       })();
 
+  // Quick Dosha & Transit Indicators + DivyaGranth Pooja Remedy
+  const lagnaIndex = RASHIS.findIndex((r) => r.en === ascendant.rashiEn);
+  const marsIndex = RASHIS.findIndex((r) => r.en === planets[2].rashiEn);
+  const marsHouse = ((marsIndex - lagnaIndex + 12) % 12) + 1;
+  const mangalDosha = [1, 4, 7, 8, 12].includes(marsHouse);
+
+  const now = new Date();
+  const transitSaturnLon = getSiderealLongitude(Astronomy.Body.Saturn, now, getLahiriAyanamsa(now));
+  const transitSaturnIndex = Math.floor(transitSaturnLon / 30);
+  const saturnDistFromMoon = (transitSaturnIndex - moonSign.index + 12) % 12;
+  const sadeSatiActive = saturnDistFromMoon === 11 || saturnDistFromMoon === 0 || saturnDistFromMoon === 1;
+
+  const recommendedRemedies: string[] = [];
+  if (mangalDosha) {
+    recommendedRemedies.push('Mangal Dosha Check: Read श्री बजरंग बाण / श्री हनुमान चालीसा on Tuesdays.');
+  }
+  if (sadeSatiActive || dasha.currentMahadasha === 'Saturn') {
+    recommendedRemedies.push('Shani / Sade Sati Guidance: Read श्री शनि देव स्तोत्र & रुद्राभिषेक विधि on Saturdays.');
+  }
+  if (dasha.currentMahadasha === 'Rahu' || dasha.currentMahadasha === 'Ketu') {
+    recommendedRemedies.push('Rahu-Ketu Shanti: Read नवग्रह शांति एवं बीज मंत्र संग्रह & श्री दुर्गा सप्तशती.');
+  }
+  if (recommendedRemedies.length === 0) {
+    recommendedRemedies.push(`Dasha Harmony (${dasha.currentMahadasha}): Daily गायत्री मंत्र & भगवद्गीता पाठ brings steady clarity.`);
+  }
+
   return {
     name: input.name,
     dob: input.dob,
@@ -216,6 +268,11 @@ export function calculateVedicBirthChart(input: BirthChartInput) {
     nakshatra: dasha.nakshatra,
     pada: dasha.pada,
     currentMahadasha: dasha.currentMahadasha,
+    doshas: {
+      mangalDosha,
+      sadeSatiActive,
+      recommendedRemedies,
+    },
     planets,
   };
 }

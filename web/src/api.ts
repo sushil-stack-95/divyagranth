@@ -357,6 +357,11 @@ export const webApi = {
       nakshatra: string;
       pada: number;
       currentMahadasha: string;
+      doshas?: {
+        mangalDosha: boolean;
+        sadeSatiActive: boolean;
+        recommendedRemedies: string[];
+      };
       planets: Array<{ planet: string; longitude: number; rashiEn: string; rashiHi: string; degree: number }>;
     }>('/astrology/birth-chart', { method: 'POST', body: JSON.stringify(payload) }),
 

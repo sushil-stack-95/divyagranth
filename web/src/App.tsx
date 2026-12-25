@@ -53,6 +53,7 @@ export function App() {
   const t = TRANSLATIONS[appLang];
 
   const [page, setPage] = useState<Page>('home');
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [user, setUser] = useState<{
     email: string;
     fullName: string;
@@ -700,53 +701,122 @@ export function App() {
 
   return (
     <div className={darkReader && page === 'reader' ? 'reader-dark' : ''}>
-      <header className="topbar">
-        <div className="brand">{t.brand}</div>
-        <nav className="nav-links" style={{ alignItems: 'center' }}>
-          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => setPage('home')}>
-            {t.navHome}
-          </button>
-          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => setPage('granth')}>
-            {t.navGranth}
-          </button>
-          <button className={`nav-pill ${page === 'personal' ? 'active' : ''}`} onClick={() => setPage('personal')}>
-            {t.navPersonal}
-          </button>
-          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => setPage('create')}>
-            Quote Studio
-          </button>
-          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => setPage('bhajan')}>
-            Bhajan & Aarti
-          </button>
-          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => setPage('jyotish')}>
-            Jyotish & Palm
-          </button>
-          <button className={`nav-pill ${page === 'tracker' ? 'active' : ''}`} onClick={() => setPage('tracker')}>
-            Tracker
-          </button>
-          <button
-            className={`nav-pill ${page === 'notes' ? 'active' : ''}`}
-            onClick={() => {
-              setPage('notes');
-              void loadAllNotes();
+      <header className="topbar" style={{ background: 'linear-gradient(135deg, #5A1E24 0%, #722C32 55%, #30251F 100%)', borderBottom: '2px solid #C79A42' }}>
+        <div
+          className="brand"
+          style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10 }}
+          onClick={() => {
+            setPage('home');
+            setMoreMenuOpen(false);
+          }}
+        >
+          <span>{t.brand}</span>
+          <span
+            style={{
+              fontSize: 10,
+              fontWeight: 700,
+              padding: '3px 8px',
+              borderRadius: 999,
+              background: 'rgba(229, 138, 36, 0.25)',
+              border: '1px solid rgba(255, 214, 138, 0.45)',
+              color: '#FFD68A',
+              letterSpacing: 0.5,
             }}
           >
-            My Notes
+            AI × JYOTISH 3D
+          </span>
+        </div>
+        <nav className="nav-links" style={{ alignItems: 'center', position: 'relative' }}>
+          <button className={`nav-pill ${page === 'home' ? 'active' : ''}`} onClick={() => { setPage('home'); setMoreMenuOpen(false); }}>
+            {t.navHome}
           </button>
-          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => setPage('premium')}>
+          <button className={`nav-pill ${page === 'granth' ? 'active' : ''}`} onClick={() => { setPage('granth'); setMoreMenuOpen(false); }}>
+            {t.navGranth}
+          </button>
+          <button className={`nav-pill ${page === 'jyotish' ? 'active' : ''}`} onClick={() => { setPage('jyotish'); setMoreMenuOpen(false); }}>
+            🔮 Jyotish &amp; 3D
+          </button>
+          <button className={`nav-pill ${page === 'create' ? 'active' : ''}`} onClick={() => { setPage('create'); setMoreMenuOpen(false); }}>
+            Quote Studio
+          </button>
+          <button className={`nav-pill ${page === 'bhajan' ? 'active' : ''}`} onClick={() => { setPage('bhajan'); setMoreMenuOpen(false); }}>
+            Bhajan &amp; Aarti
+          </button>
+          <button className={`nav-pill ${page === 'premium' ? 'active' : ''}`} onClick={() => { setPage('premium'); setMoreMenuOpen(false); }}>
             Premium
           </button>
-          <button className={`nav-pill ${page === 'admin' ? 'active' : ''}`} onClick={() => setPage('admin')}>
-            Admin
-          </button>
           {activeBook && (
-            <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => setPage('reader')}>
+            <button className={`nav-pill ${page === 'reader' ? 'active' : ''}`} onClick={() => { setPage('reader'); setMoreMenuOpen(false); }}>
               {t.navReader}
             </button>
           )}
+          <div style={{ position: 'relative' }}>
+            <button
+              className={`nav-pill ${['personal', 'tracker', 'notes', 'admin'].includes(page) ? 'active' : ''}`}
+              onClick={() => setMoreMenuOpen((o) => !o)}
+            >
+              More ▾
+            </button>
+            {moreMenuOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: 'calc(100% + 8px)',
+                  minWidth: 190,
+                  background: '#FFF9EF',
+                  border: '1px solid #C79A42',
+                  borderRadius: 12,
+                  boxShadow: '0 14px 32px rgba(48, 37, 31, 0.25)',
+                  padding: 6,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 4,
+                  zIndex: 1200,
+                }}
+              >
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ textAlign: 'left', fontSize: 13 }}
+                  onClick={() => { setPage('personal'); setMoreMenuOpen(false); }}
+                >
+                  📄 {t.navPersonal}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ textAlign: 'left', fontSize: 13 }}
+                  onClick={() => { setPage('tracker'); setMoreMenuOpen(false); }}
+                >
+                  📊 Sadhana Tracker
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ textAlign: 'left', fontSize: 13 }}
+                  onClick={() => {
+                    setPage('notes');
+                    setMoreMenuOpen(false);
+                    void loadAllNotes();
+                  }}
+                >
+                  📝 My Notes
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary"
+                  style={{ textAlign: 'left', fontSize: 13 }}
+                  onClick={() => { setPage('admin'); setMoreMenuOpen(false); }}
+                >
+                  🛡️ Admin &amp; Demo Login
+                </button>
+              </div>
+            )}
+          </div>
           <button
             className={`nav-pill ${page === 'profile' ? 'active' : ''}`}
-            onClick={() => (user ? setPage('profile') : setAuthModalOpen(true))}
+            onClick={() => { setMoreMenuOpen(false); if (user) setPage('profile'); else setAuthModalOpen(true); }}
           >
             {user ? user.fullName : t.navSignIn}
           </button>

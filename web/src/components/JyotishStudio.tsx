@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { getWebToken, webApi } from '../api';
+import { Navagraha3D } from './Navagraha3D';
 
 interface JyotishStudioProps {
   onRequireAuth: () => void;
@@ -44,7 +45,7 @@ async function compressImageFile(file: File): Promise<string> {
 }
 
 export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudioProps) {
-  const [subTab, setSubTab] = useState<'kundli' | 'palm' | 'report' | 'rashifal'>('kundli');
+  const [subTab, setSubTab] = useState<'kundli' | 'palm' | 'report' | 'rashifal' | '3d'>('kundli');
   const [lang, setLang] = useState<'hi' | 'hinglish' | 'en'>('hi');
   const [error, setError] = useState<string | null>(null);
 
@@ -233,6 +234,9 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
           <button className={`chip ${subTab === 'rashifal' ? 'active' : ''}`} onClick={() => setSubTab('rashifal')}>
             ✨ Daily Rashifal
           </button>
+          <button className={`chip ${subTab === '3d' ? 'active' : ''}`} onClick={() => setSubTab('3d')}>
+            🌍 3D Navagraha &amp; Earth
+          </button>
         </div>
       </div>
 
@@ -328,6 +332,25 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
                     </tbody>
                   </table>
                 </div>
+
+                {chart.doshas && (
+                  <div style={{ marginTop: 14, padding: 12, borderRadius: 10, background: 'rgba(114, 44, 50, 0.06)', border: '1px solid var(--border)' }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                      <span className="badge">
+                        Mangal Dosha: {chart.doshas.mangalDosha ? 'Yes (Check Remedy)' : 'No'}
+                      </span>
+                      <span className="badge">
+                        Shani Sade Sati: {chart.doshas.sadeSatiActive ? 'Active Phase' : 'Not Active'}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--maroon)', marginBottom: 4 }}>
+                      🙏 Recommended Pooja &amp; Path Remedy (Available in Granth Library):
+                    </div>
+                    {chart.doshas.recommendedRemedies.map((rem, idx) => (
+                      <div key={idx} style={{ fontSize: 13, color: 'var(--ink)' }}>• {rem}</div>
+                    ))}
+                  </div>
+                )}
               </>
             )}
           </div>
@@ -506,6 +529,8 @@ export function JyotishStudio({ onRequireAuth, onCreditsUpdated }: JyotishStudio
           ))}
         </div>
       )}
+
+      {subTab === '3d' && <Navagraha3D />}
 
       <div style={{ fontSize: 12, color: 'var(--muted)', textAlign: 'center', padding: '6px 12px' }}>
         Disclaimer: Vedic Jyotish &amp; Hast Rekha readings are provided for spiritual guidance and self-reflection only.

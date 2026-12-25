@@ -18,7 +18,8 @@ describe('Astrology & Jyotish API', () => {
       .send({ name: 'Sushil', dob: '1995-07-05', tob: '10:30', place: 'New Delhi' });
     assert.equal(res.status, 200);
     assert.equal(res.body.data.lagna.available, true);
-    assert.equal(res.body.data.planets.length, 7);
+    assert.equal(res.body.data.planets.length, 9);
+    assert.ok(res.body.data.doshas);
     assert.ok(res.body.data.rashi.en);
     assert.ok(res.body.data.nakshatra);
     assert.ok(res.body.data.currentMahadasha);
