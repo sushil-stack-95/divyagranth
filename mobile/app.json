@@ -6,8 +6,12 @@
     "version": "1.0.0",
     "scheme": "divyagranth",
     "primaryColor": "#722C32",
-    "orientation": "portrait",
+    "orientation": "default",
     "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bhaktiapp.companion"
+    },
     "android": {
       "package": "com.bhaktiapp.companion",
       "intentFilters": [
