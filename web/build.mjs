@@ -15,6 +15,15 @@ if (fs.existsSync(workerSrc)) {
   fs.copyFileSync(workerSrc, path.join('dist', 'pdf.worker.v2.mjs'));
 }
 
+const buildVersion = Date.now().toString(36);
+const distIndexPath = path.join('dist', 'index.html');
+if (fs.existsSync(distIndexPath)) {
+  let html = fs.readFileSync(distIndexPath, 'utf8');
+  html = html.replace('/styles.css"', `/styles.css?v=${buildVersion}"`);
+  html = html.replace('/bundle.js"', `/bundle.js?v=${buildVersion}"`);
+  fs.writeFileSync(distIndexPath, html, 'utf8');
+}
+
 await esbuild.build({
   entryPoints: { bundle: 'src/main.tsx' },
   bundle: true,
