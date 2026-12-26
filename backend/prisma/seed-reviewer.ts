@@ -36,7 +36,7 @@ async function main() {
         roles: {
           create: { role: RoleName.USER },
         },
-        wallet: {
+        aiCreditWallet: {
           create: {
             explanationCredits: 25,
             imageCredits: 5,
