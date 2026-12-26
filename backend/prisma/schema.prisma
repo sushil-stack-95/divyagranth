@@ -672,3 +672,13 @@ model PasswordResetToken {
   @@index([userId])
   @@map("password_reset_tokens")
 }
+
+model SitePageView {
+  id         String   @id
+  totalViews BigInt   @default(0) @map("total_views")
+  todayDate  String   @map("today_date")
+  todayViews BigInt   @default(0) @map("today_views")
+  updatedAt  DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("site_page_views")
+}
