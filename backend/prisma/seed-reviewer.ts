@@ -10,6 +10,8 @@ async function main() {
 
   const existing = await prisma.user.findUnique({ where: { email } });
 
+  const nextReset = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
   if (existing) {
     await prisma.user.update({
       where: { id: existing.id },
@@ -18,7 +20,7 @@ async function main() {
     await prisma.aICreditWallet.upsert({
       where: { userId: existing.id },
       update: { explanationCredits: 25, imageCredits: 5 },
-      create: { userId: existing.id, explanationCredits: 25, imageCredits: 5 },
+      create: { userId: existing.id, explanationCredits: 25, imageCredits: 5, resetAt: nextReset },
     });
     console.log(`Updated reviewer user: ${email}`);
   } else {
@@ -40,6 +42,7 @@ async function main() {
           create: {
             explanationCredits: 25,
             imageCredits: 5,
+            resetAt: nextReset,
           },
         },
       },
