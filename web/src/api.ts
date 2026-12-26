@@ -341,6 +341,12 @@ export const webApi = {
       body: JSON.stringify(payload),
     }),
 
+  changePassword: (currentPassword: string, newPassword: string) =>
+    req<{ updated: boolean; message: string }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify({ currentPassword, newPassword }),
+    }),
+
   createSharedQuote: (payload: {
     quote: string;
     source: string;

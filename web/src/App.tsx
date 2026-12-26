@@ -85,6 +85,11 @@ export function App() {
   const [selectedCat, setSelectedCat] = useState<string>('');
   const [pendingCatSlug, setPendingCatSlug] = useState<string | null>(null);
   const [pageStats, setPageStats] = useState<{ totalViews: number; todayViews: number; liveUsers: number } | null>(null);
+  const [curPwd, setCurPwd] = useState('');
+  const [newPwd, setNewPwd] = useState('');
+  const [confirmPwd, setConfirmPwd] = useState('');
+  const [showChangePwd, setShowChangePwd] = useState(false);
+  const [pwdSaving, setPwdSaving] = useState(false);
   const [language, setLanguage] = useState<string>('');
   const [search, setSearch] = useState('');
   const [documents, setDocuments] = useState<DocumentItem[]>([]);
@@ -2017,6 +2022,85 @@ export function App() {
                     </button>
                   </div>
                 )}
+
+                <div
+                  style={{
+                    marginTop: 14,
+                    marginBottom: 16,
+                    padding: 14,
+                    borderRadius: 12,
+                    border: '1px solid var(--border)',
+                    background: 'rgba(255, 249, 239, 0.7)',
+                  }}
+                >
+                  <div style={{ fontWeight: 700, color: 'var(--maroon)', marginBottom: 8 }}>
+                    🔐 Change / Update Password
+                  </div>
+                  <form
+                    onSubmit={async (e) => {
+                      e.preventDefault();
+                      setError(null);
+                      if (newPwd.length < 8) {
+                        setError('New password must be at least 8 characters');
+                        return;
+                      }
+                      if (newPwd !== confirmPwd) {
+                        setError('New password and Confirm password do not match');
+                        return;
+                      }
+                      setPwdSaving(true);
+                      try {
+                        const res = await webApi.changePassword(curPwd, newPwd);
+                        setCurPwd('');
+                        setNewPwd('');
+                        setConfirmPwd('');
+                        showToast(res.message || 'Password updated successfully!');
+                      } catch (err) {
+                        setError(err instanceof Error ? err.message : 'Failed to update password');
+                      } finally {
+                        setPwdSaving(false);
+                      }
+                    }}
+                    style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+                  >
+                    <input
+                      type={showChangePwd ? 'text' : 'password'}
+                      placeholder="Current Password (leave blank if Google login)"
+                      value={curPwd}
+                      onChange={(e) => setCurPwd(e.target.value)}
+                    />
+                    <input
+                      type={showChangePwd ? 'text' : 'password'}
+                      placeholder="New Password (min 8 chars)"
+                      value={newPwd}
+                      onChange={(e) => setNewPwd(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                    <input
+                      type={showChangePwd ? 'text' : 'password'}
+                      placeholder="Confirm New Password"
+                      value={confirmPwd}
+                      onChange={(e) => setConfirmPwd(e.target.value)}
+                      required
+                      minLength={8}
+                    />
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, cursor: 'pointer' }}>
+                        <input
+                          type="checkbox"
+                          checked={showChangePwd}
+                          onChange={(e) => setShowChangePwd(e.target.checked)}
+                          style={{ width: 'auto' }}
+                        />
+                        Show Passwords
+                      </label>
+                      <button type="submit" className="btn" disabled={pwdSaving}>
+                        {pwdSaving ? 'Updating...' : 'Update Password'}
+                      </button>
+                    </div>
+                  </form>
+                </div>
 
                 <button
                   className="btn btn-secondary"

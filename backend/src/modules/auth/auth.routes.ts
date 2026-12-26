@@ -4,6 +4,7 @@ import { env } from '../../config/env';
 import { authenticate } from '../../middleware/auth';
 import { validateBody } from '../../middleware/validate';
 import {
+  changePasswordSchema,
   forgotPasswordSchema,
   googleLoginSchema,
   loginSchema,
@@ -11,6 +12,7 @@ import {
   resetPasswordSchema,
 } from './auth.schema';
 import {
+  changeUserPassword,
   deleteUserAccount,
   getReferralSummary,
   getUserProfile,
@@ -101,6 +103,20 @@ authRouter.post(
   async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await resetPasswordWithToken(req.body.token, req.body.newPassword);
+      res.json({ success: true, data });
+    } catch (err) {
+      next(err);
+    }
+  },
+);
+
+authRouter.post(
+  '/change-password',
+  authenticate,
+  validateBody(changePasswordSchema),
+  async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await changeUserPassword(req.user!.sub, req.body.currentPassword, req.body.newPassword);
       res.json({ success: true, data });
     } catch (err) {
       next(err);

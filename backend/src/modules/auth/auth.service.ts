@@ -608,3 +608,28 @@ export async function resetPasswordWithToken(token: string, newPassword: string)
 
   return { reset: true, message: 'Password updated successfully. You can now sign in.' };
 }
+
+export async function changeUserPassword(userId: string, currentPassword: string, newPassword: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user || user.deletedAt) {
+    throw new BadRequestError('User not found');
+  }
+
+  if (user.passwordHash) {
+    if (!currentPassword) {
+      throw new BadRequestError('Current password is required');
+    }
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedError('Current password is incorrect');
+    }
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 12);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash },
+  });
+
+  return { updated: true, message: 'Password updated successfully.' };
+}
